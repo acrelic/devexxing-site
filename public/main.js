@@ -421,6 +421,19 @@
     paintVol(BG.volume);
 
     toggle.addEventListener("click", () => BG.toggle());
+
+    // ui sounds: hover on anything clickable, confirm on click
+    const HOVER = "a, button, .pillar, .card--locked";
+    if (fine) {
+      document.addEventListener("mouseover", (e) => {
+        const t = e.target.closest(HOVER);
+        if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return;
+        BG.sfx("hover");
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, .loader")) BG.sfx("click");
+    });
     vol.addEventListener("input", () => {
       const v = vol.value / 100;
       paintVol(v);

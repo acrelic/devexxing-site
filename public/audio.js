@@ -31,6 +31,54 @@ window.BG = (() => {
     audioEl.loop = true;
     audioEl.preload = "auto";
     ctx.createMediaElementSource(audioEl).connect(master);
+
+    // ui sounds skip the analyser so they don't trigger the beat glow
+    sfxBus = ctx.createGain();
+    sfxBus.connect(ctx.destination);
+    sfxReady = Promise.all(
+      Object.keys(SFX).map(async (k) => {
+        const raw = await sfxRaw[k];
+        if (raw) sfxBuf[k] = await ctx.decodeAudioData(raw.slice(0));
+      })
+    ).catch(() => {});
+  }
+
+  /* ---------- ui sounds ---------- */
+  const SFX = {
+    // balanced against the music: at 25% volume these sit just above the track
+    hover: { url: "sfx/hover.ogg", vol: 1.0 },
+    click: { url: "sfx/click.ogg", vol: 0.65 },
+  };
+  // download now, decode once the audio context exists (needs the first click)
+  const sfxRaw = {};
+  Object.keys(SFX).forEach((k) => {
+    sfxRaw[k] = fetch(SFX[k].url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  });
+  const sfxBuf = {};
+  let sfxBus = null;
+  let sfxReady = null;
+  let lastHover = 0;
+
+  async function sfx(name) {
+    if (!started || !on || volume === 0 || !SFX[name]) return;
+    if (name === "hover") {
+      const now = performance.now();
+      if (now - lastHover < 70) return; // no machine-gun when sweeping across buttons
+      lastHover = now;
+    }
+    if (!sfxBuf[name]) {
+      await sfxReady;
+      if (!sfxBuf[name]) return;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = sfxBuf[name];
+    // tiny pitch variation so repeated hovers don't sound robotic
+    if (name === "hover") src.playbackRate.value = 0.97 + Math.random() * 0.06;
+    const g = ctx.createGain();
+    g.gain.value = SFX[name].vol * volume; // follows the slider
+    src.connect(g);
+    g.connect(sfxBus);
+    src.start();
   }
 
   function start() {
@@ -90,6 +138,7 @@ window.BG = (() => {
     start,
     toggle: () => setOn(!on),
     setVolume,
+    sfx,
     levels,
     get on() { return on; },
     get volume() { return volume; },
