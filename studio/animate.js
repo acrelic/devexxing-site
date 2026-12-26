@@ -49,13 +49,6 @@ function animateScene(){
  }
  document.body.classList.toggle('still',!settings.motion);requestAnimationFrame(paint)
 }
-function soar(r,target){
- if(!settings.motion)return
- let bird=document.createElement('img'),t=target.getBoundingClientRect()
- bird.src=target.src;Object.assign(bird.style,{position:'fixed',width:t.width+'px',height:t.height+'px',top:t.top+'px',left:t.left+'px',objectFit:'cover',borderRadius:'9px',boxShadow:'0 8px 18px #044a9338',pointerEvents:'none',zIndex:12})
- document.body.append(bird);let dx=r.left-t.left+(r.width-t.width)*.5,dy=r.top-t.top+(r.height-t.height)*.5
- bird.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+r.width/t.width+')',opacity:.88},{transform:'translate('+(.51*dx-26)+'px,'+(.35*dy)+'px) scale(1.7) rotate(-8deg)',offset:.46},{transform:'none'}],{duration:630,easing:'cubic-bezier(.27,.75,.22,1)'}).onfinish=()=>bird.remove()
-}
 function revealCanvas(){
  const mat=$('.mat'),glow=document.createElement('div')
  glow.className='transitionGlow';mat.append(glow)

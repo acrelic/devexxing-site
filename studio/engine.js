@@ -85,7 +85,7 @@ async function newProject(p){const c=document.createElement('canvas');paint(c,p,
 async function generate(){
  if(abort)return
  let raw=idea.value.trim()
- if(!raw&&!source){idea.focus();toast('Describe a scene, choose an example or add a screenshot.');return}
+ if(!raw&&!source){idea.focus();toast('Describe a scene or add a screenshot.');return}
  await dbDone; if(!member){accountPanel();return}
  let text=raw||'Transform this screenshot into a polished Roblox thumbnail.',look=settings.style,ratio=settings.ratio
  let f=(text===enhanced&&enhanced)?original:text

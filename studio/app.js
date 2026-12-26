@@ -56,25 +56,12 @@ function drawOptions(){
 }
 act('#style',()=>popup($('#style'),'Visual style',looks.map(([n,image,line])=>['<img src="'+M[image]+'" alt="">',n,line,n===settings.style]),i=>{settings.style=looks[i][0];pref();drawOptions()}))
 act('#ratio',()=>popup($('#ratio'),'Canvas size',sizes.map(([n,icon,line,x,y])=>[ico(icon),n+'  ·  '+line,x+' × '+y+' px',n===settings.ratio]),i=>{settings.ratio=sizes[i][0];pref();drawOptions()}))
-let examples=[0,2,3,1]
-function samples(){
- const node=$('#examples')
- node.innerHTML=examples.map((i,j)=>{let [id,title]=scenes[i];return '<button class="sample" aria-label="Try '+esc(title)+'" title="Use this prompt" data-s="'+i+'"><img alt="" draggable="false" src="'+M[id]+'"><em>'+esc(title)+'</em><span>'+ico('arrow',15)+'</span></button>'}).join('')
- node.querySelectorAll('.sample').forEach((el,i)=>{
-  if(settings.motion)el.animate([{opacity:.42,translate:'0 21px',scale:.94},{opacity:1,translate:'0 0',scale:1}],{duration:560,easing:'cubic-bezier(.16,.76,.35,1)',delay:i*51,fill:'backwards'})
-  el.onpointermove=e=>{const r=el.getBoundingClientRect();el.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*12+'deg');el.style.setProperty('--rx',(.5-(e.clientY-r.top)/r.height)*12+'deg')}
-  el.onclick=()=>{let start=el.getBoundingClientRect();sample(scenes[+el.dataset.s]);soar(start,$('#attached img'))}
- })
-}
 function fit(){idea.style.height='68px';idea.style.height=Math.min(160,Math.max(68,idea.scrollHeight))+'px'}
 function reference(src,title,id=null){
  chosen=src?id:null;source=src;$('#attached').hidden=!src
  if(src){$('#attached img').src=src;$('#refTitle').textContent=title}else $('#attached img').removeAttribute('src')
  $('#add span').textContent=src?'Replace':'Add image';matchScene()
 }
-function sample(scene){reference(M[scene[0]],scene[1],scene[0]);idea.value=scene[3];settings.style=scene[4];drawOptions();fit();idea.focus();idea.scrollTop=0;$('.composer').scrollIntoView({block:'nearest',behavior:settings.motion?'smooth':'instant'})}
-function shuffle(){let pool=scenes.map((_,i)=>i).filter(i=>!examples.includes(i));examples=Array.from({length:4},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);samples()}
-act('#shuffle',shuffle)
 act('#detach',()=>{reference(null);matchScene()})
 act('#add',()=>$('#upload').click())
 async function asUrl(file){
@@ -93,7 +80,7 @@ document.ondrop=e=>{e.preventDefault();$('.composer').classList.remove('dropping
 idea.oninput=()=>{fit();drawOptions()}
 idea.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();generate()}}
 act('#enhance',()=>{
- if(!idea.value.trim()){sample(scenes[examples[Math.floor(Math.random()*4)]]);return}
+ if(!idea.value.trim()){idea.focus();toast('Write a prompt to enhance it.');return}
  if(idea.value===enhanced){idea.value=original;enhanced=''}else{original=idea.value;enhanced=brief(original,settings.style,settings.ratio,!!source).slice(0,1600);idea.value=enhanced}
  drawOptions();fit();idea.scrollTop=0;idea.focus()
 })
@@ -119,6 +106,6 @@ act('#sound',async()=>{
 })
 function init(){
  $('#panorama').src=M.valley;$('#cloud').src=M.cloud;$('#avatar').src=M.brand
- decorate();drawOptions();samples();rail();document.fonts.ready.then(rail);addEventListener('resize',()=>{rail();hidePop()})
+ decorate();drawOptions();rail();document.fonts.ready.then(rail);addEventListener('resize',()=>{rail();hidePop()})
 }
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){hidePop();if(abort)$('#cancel').click()}})

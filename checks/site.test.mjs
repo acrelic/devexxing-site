@@ -34,10 +34,13 @@ test('A3CFCN end to end',async t=>{
  for(const p of ['/','/app','/app/']){
   const html=await (await fetch(url+p)).text()
   assert.match(html,/Roblox Thumbnail Studio/)
+  assert.match(html,/id="generate"/)
+  assert.doesNotMatch(html,/Inspiration|id="(?:examples|shuffle)"/)
   assert.doesNotMatch(html,/NO SLOP|DEVEXXING|audio\.js|ChatGPT/)
  }
  for(const p of ['/server.js','/studio/schema.sql','/data/studio.sqlite','/main.js','/api/games','/music.mp3','/audio.js','/embed.gif'])assert.equal((await fetch(url+p)).status,404)
  const js=await (await fetch(url+'/studio.js')).text()
+ assert.doesNotMatch(js,/#examples|#shuffle|choose an example/)
  new Function(js)
  const manifest=JSON.parse(js.match(/const M=(\{[^\n]+\});/)[1])
  for(const p of Object.values(manifest))assert.equal((await fetch(url+p)).status,200,p)
