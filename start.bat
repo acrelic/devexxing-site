@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-if not exist node_modules\stripe (
+if not exist node_modules\pg (
   call npm ci --omit=dev --ignore-scripts
   if errorlevel 1 exit /b 1
 )

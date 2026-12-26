@@ -7,12 +7,13 @@ import {join} from 'node:path'
 import {once} from 'node:events'
 import Stripe from 'stripe'
 import {createStudio} from '../server.js'
+import {fromEnvironment} from '../storefront/billing.mjs'
 
 const origin='https://devexxing.xyz'
 const redirect_uri='https://chatgpt.com/connector_platform_oauth_redirect'
 const resource=origin+'/mcp'
 const random=()=>randomBytes(32).toString('base64url')
-async function fixture(t,enabled=true){
+async function fixture(t,enabled=true,live){
  const dir=mkdtempSync(join(tmpdir(),'a3cfcn-check-'))
  const price={id:'price_example',currency:'eur',unit_amount:1000,active:true,tax_behavior:'inclusive',recurring:{interval:'month',interval_count:1}}
  const state={artist:null,checkout:null,creates:0,subscriptions:[],tax:'active',regions:[{}]}
@@ -27,14 +28,14 @@ async function fixture(t,enabled=true){
    create:async (options,{idempotencyKey})=>{
     state.checkout=options;state.creates++
     assert.ok(idempotencyKey)
-    return {id:'cs_1',url:'https://checkout.stripe.com/example'}
+    return {id:'cs_1',livemode:live,url:'https://checkout.stripe.com/example'}
    },
-   retrieve:async()=>({status:'open',customer:'cus_1',automatic_tax:{enabled:true},url:'https://checkout.stripe.com/example'})
+   retrieve:async()=>({status:'open',customer:'cus_1',automatic_tax:{enabled:true},line_items:{data:[{quantity:1,price}]},url:'https://checkout.stripe.com/example'})
   }},
   billingPortal:{sessions:{create:async data=>({url:'https://billing.stripe.com/'+data.customer})}}
  }
  const recipes={lighting:['LIGHT','CINEMA'],angles:['ICON','WIDE'],poses:['LADDER','SPRINT'],finish:['FINISH']}
- const app=createStudio(dir,{origin,enabled,price:price.id,webhook,stripe,recipes})
+ const app=await createStudio(dir,{origin,enabled,live,price:price.id,webhook,stripe,recipes})
  app.listen(0,'127.0.0.1')
  await once(app,'listening')
  t.after(async()=>{await new Promise(resolve=>app.close(resolve));rmSync(dir,{recursive:true,force:true})})
@@ -52,8 +53,8 @@ async function fixture(t,enabled=true){
   assert.match(r.headers.get('set-cookie'),/HttpOnly/)
   assert.equal((await me()).handle,data.handle)
  }
- async function publish(type='invoice.paid'){
-  const payload=JSON.stringify({id:'evt_1',type,data:{object:{customer:'cus_1'}}})
+ async function publish(type='invoice.paid',livemode=live){
+  const payload=JSON.stringify({id:'evt_1',type,livemode,data:{object:{customer:'cus_1'}}})
   const signature=stripe.webhooks.generateTestHeaderString({payload,secret:webhook})
   return send('/stripe/webhook',payload,{'stripe-signature':signature})
  }
@@ -88,6 +89,15 @@ async function fixture(t,enabled=true){
  }
  return {state,send,post,api,me,login,paid,publish,call,grant,connect,price}
 }
+test('The public domain cannot accept sandbox credentials, even when the sales switch is on',()=>{
+ const env={STRIPE_SECRET_KEY:['rk','test',random()].join('_'),A3CFCN_SALES:'on'}
+ assert.equal(fromEnvironment(env).stripe,null)
+ assert.equal(fromEnvironment({...env,PUBLIC_ORIGIN:'https://www.devexxing.xyz'}).stripe,null)
+ const stage=fromEnvironment({...env,PUBLIC_ORIGIN:'https://staging.example.org'})
+ assert.ok(stage.stripe)
+ assert.equal(stage.live,false)
+ assert.equal(fromEnvironment({STRIPE_SECRET_KEY:['rk','live',random()].join('_')}).live,true)
+})
 test('Public gallery is the selected set in order. Closed sales never grant access.',async t=>{
  const f=await fixture(t,false)
  const html=await (await f.send('/')).text()
@@ -126,12 +136,29 @@ test('Checkout requires tax readiness, fixes price on the server and reuses an o
  assert.equal(f.state.creates,1)
  assert.deepEqual(f.state.checkout.line_items,[{quantity:1,price:f.price.id}])
  assert.equal(f.state.checkout.automatic_tax.enabled,true)
+ assert.equal(f.state.checkout.adaptive_pricing.enabled,false)
  assert.equal(f.state.checkout.mode,'subscription')
  assert.equal(f.state.checkout.client_reference_id,f.state.artist)
  assert.equal((await f.send('/?checkout=complete')).status,200)
  assert.equal((await f.me()).active,false)
  assert.equal((await f.send('/stripe/webhook','{}',{'stripe-signature':'invalid'})).status,400)
  assert.equal((await f.send('/plugin.zip')).status,403)
+})
+test('Live checkout rejects a test price, missing product classification and signed sandbox events',async t=>{
+ const f=await fixture(t,true,true)
+ await f.login()
+ f.price.livemode=false
+ f.price.product={active:true,tax_code:'example'}
+ assert.equal((await f.api('checkout')).status,409)
+ f.price.livemode=true
+ f.price.product.tax_code=null
+ assert.equal((await f.api('checkout')).status,409)
+ assert.equal(f.state.creates,0)
+ assert.equal(f.state.artist,null)
+ f.price.product.tax_code='example'
+ assert.equal((await f.api('checkout')).status,200)
+ assert.equal((await f.publish('invoice.paid',false)).status,400)
+ assert.equal((await f.me()).active,false)
 })
 test('Only a matching paid subscription grants a license. Ending the period revokes the link.',async t=>{
  const f=await fixture(t)

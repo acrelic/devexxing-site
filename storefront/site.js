@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const settings={motion:!matchMedia('(prefers-reduced-motion: reduce)').matches}
 const panel=$('#panel'),detail=$('#body'),view=$('#viewer'),cards=$$('.shot'),onConnect=location.pathname==='/oauth/authorize'
 const result=new URLSearchParams(location.search)
-let member,frame=0,waiting=false
+let member,frame=0,waiting=false,joining=false
 const escapeHTML=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 async function api(action,data){
  const r=await fetch('/api/studio?op='+action,data===undefined?{}:{method:'POST',headers:{'X-Studio':'A3CFCN','Content-Type':'application/json'},body:JSON.stringify(data)})
@@ -32,6 +32,7 @@ function form(signup){
 }
 function access(){
  if(member?.active)return account()
+ joining=!!member?.guest&&member.enabled
  const cta=member?.enabled?button(member.guest?'register':'checkout',member.guest?'Create account to subscribe':'Continue to Stripe →'):'<p class="secondary">Subscriptions opening soon</p>'
  show('Roblox Thumbnail Studio',`<p>Bring your game idea or screenshot to ChatGPT. A3CFCN helps frame the action, light the scene and design the thumbnail.</p>
  <div class="price">€10 <small>/ month</small></div>
@@ -59,6 +60,11 @@ async function refresh(force=false){
  else $('.buy').innerHTML=member.enabled?initialLabel:initialLabel.replace('Get the plugin','Membership')
 }
 const initialLabel=$('.buy').innerHTML
+function paymentStatus(){
+ if(!member||member.guest||member.active||!member.portal)return account()
+ const actions=button('check-payment','Check payment status')+button('portal','Manage billing','secondary')
+ show('Waiting for confirmation','<p>Stripe hasn’t confirmed a payment for this account yet. If you finished checkout, please check the status before paying again.</p>'+actions,'A3CFCN membership')
+}
 function preview(i){
  frame=(i+cards.length)%cards.length
  const src=cards[frame].querySelector('img')
@@ -99,7 +105,7 @@ document.addEventListener('submit',e=>{
  transact(async()=>{
   await api(e.target.dataset.mode,Object.fromEntries(new FormData(e.target)))
   await refresh()
-  if(member.active||onConnect||e.target.dataset.mode==='login')account()
+  if(member.active||onConnect||(!joining&&e.target.dataset.mode==='login'))account()
   else access()
  })
 })
@@ -111,7 +117,8 @@ document.addEventListener('click',e=>{
  if(a==='next'||a==='prev')return preview(frame+(a==='next'?1:-1))
  transact(async()=>{
   if(!member)await refresh()
-  if(a==='account')account()
+  if(a==='account'){joining=false;account()}
+  if(a==='check-payment'){await refresh(true);paymentStatus()}
   if(a==='access')access()
   if(a==='login'||a==='register')form(a==='register')
   if(a==='logout'){await api('logout',{});await refresh();panel.close()}
@@ -130,8 +137,9 @@ document.addEventListener('click',e=>{
  })
 })
 animateScene()
-refresh(result.get('checkout')==='complete'||result.has('account')).then(()=>{
- if(onConnect||result.has('account')||result.get('checkout')==='complete')account()
- else if(result.has('checkout'))access()
+refresh(!onConnect&&(result.get('checkout')==='complete'||result.has('account'))).then(()=>{
+ if(onConnect||result.has('account'))account()
+ else if(result.get('checkout')==='complete')paymentStatus()
+ else if(result.get('checkout')==='cancelled')access()
  if(!onConnect&&(result.has('checkout')||result.has('account')))history.replaceState(null,'','/')
 }).catch(e=>{if(onConnect||result.has('checkout'))fail(e)})

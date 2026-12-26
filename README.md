@@ -8,18 +8,22 @@ Use Node.js 22.13 or later. Run `npm ci`, `npm test` and `npm start`. Open http:
 
 ## Hosting
 
-Build from this directory using the Dockerfile and route the HTTPS host to port 8080. Keep one instance and mount a persistent volume at `/app/data` writable by the node user. Back up the SQLite database before replacing a container. Verify that a test login survives redeployment. Accounts use usernames and passwords. Email recovery is unavailable.
+Build from this directory using the Dockerfile and route the HTTPS host to port 8080. Use a single application instance. Accounts use usernames and passwords. Email recovery is unavailable.
 
-Leave `A3CFCN_SALES` off on the public site during testing. Use a private HTTPS test deployment with separate storage and test credentials. Store private values in the host's secret manager. Keep them out of GitHub, images and client code.
+On hosts with temporary disk storage, set `A3CFCN_DATABASE_URL` to a private PostgreSQL connection URL in the hosting dashboard before accepting payments. Use a dedicated database with a valid TLS certificate. The server creates its tables there and stops if it cannot connect. Without that setting, development uses SQLite at `DATA_DIR`. For persistent SQLite hosting, mount a durable volume at `/app/data` writable by the node user. A Docker volume declaration alone does not guarantee persistence on a managed host.
+
+Changing the storage setting does not copy an existing database. Back up the existing database and migrate accounts before switching a populated installation. Verify that a test login and membership survive a redeployment before allowing new sales.
+
+Leave `A3CFCN_SALES` off on the public site during testing. Use a private HTTPS test deployment with separate storage and test credentials. The public domain rejects sandbox credentials. Store private values in the host's secret manager. Keep them out of GitHub, images and client code.
 
 | Host setting | Value |
 | --- | --- |
 | `PUBLIC_ORIGIN` | Canonical HTTPS site origin, by default https://devexxing.xyz |
-| `STRIPE_SECRET_KEY` | Restricted server key with access to create customers, create and read Checkout Sessions, create billing portal sessions and read prices, subscriptions, invoices, tax settings and registrations |
+| `STRIPE_SECRET_KEY` | Restricted server key with access to create customers, create and read Checkout Sessions, create billing portal sessions and read products, prices, subscriptions, invoices, tax settings and registrations |
 | `STRIPE_PRICE_ID` | Active recurring EUR price, 1000 cents per month with inclusive tax behavior |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret for the event destination on the same Stripe account and mode |
 | `A3CFCN_PRESETS` | Contents of the private one-line presets JSON from the site owner |
-| `A3CFCN_SALES` | Set to `on` last, in the intended environment |
+| `A3CFCN_SALES` | Set to `on` last, in the intended environment. Turning it off pauses new checkout requests while preserving existing access. |
 
 ## Verify in test mode
 

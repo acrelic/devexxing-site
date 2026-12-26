@@ -35,12 +35,11 @@ function compose({idea,style,ratio},presets){
 export function connection(db,config,billing,limit){
  const origin=config.origin,resource=origin+'/mcp',meta=origin+'/.well-known/oauth-protected-resource'
  const invalid=()=>err('invalid_grant')
- db.exec('CREATE TABLE IF NOT EXISTS grants(code TEXT PRIMARY KEY,owner TEXT NOT NULL,client TEXT NOT NULL,challenge TEXT NOT NULL,expires INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS links(owner TEXT PRIMARY KEY,client TEXT NOT NULL,access TEXT UNIQUE,expires INTEGER,refresh TEXT UNIQUE,refresh_until INTEGER)')
  // A single public client profile is permitted. No arbitrary redirect URLs are registered.
  const client='a3cfcn-chatgpt'
- const disconnect=owner=>{
-  db.prepare('DELETE FROM links WHERE owner=?').run(owner)
-  db.prepare('DELETE FROM grants WHERE owner=?').run(owner)
+ const disconnect=async owner=>{
+  await db.change('DELETE FROM links WHERE owner=?',owner)
+  await db.change('DELETE FROM grants WHERE owner=?',owner)
  }
  function metadata(path){
   if(path==='/.well-known/oauth-protected-resource'||path==='/.well-known/oauth-protected-resource/mcp')return json({resource,authorization_servers:[origin],bearer_methods_supported:['header'],scopes_supported:[grantScope]})
@@ -56,15 +55,15 @@ export function connection(db,config,billing,limit){
   if(o?.redirect_uris?.length!==1||o.redirect_uris[0]!==callback)return err('invalid_redirect_uri')
   return json({client_id:client,client_name:'ChatGPT',redirect_uris:[callback],token_endpoint_auth_method:'none',grant_types:['authorization_code','refresh_token'],response_types:['code'],scope:grantScope},201)
  }
- function authorize(owner,args,approved){
+ async function authorize(owner,args,approved){
   const u=new URLSearchParams(args),p=Object.fromEntries(u)
   if(u.size!==Object.keys(p).length||p.client_id!==client||p.redirect_uri!==callback||p.response_type!=='code'||p.code_challenge_method!=='S256'||!/^[\w-]{43}$/.test(p.code_challenge||'')||!p.state||p.state.length>1024||p.resource!==resource||p.scope&&p.scope!==grantScope)return err('Invalid connection request.')
   const redirect=new URL(callback)
   redirect.searchParams.set('iss',origin);redirect.searchParams.set('state',p.state)
   if(approved===true){
    const code=key()
-   db.prepare('DELETE FROM grants WHERE owner=? OR expires<?').run(owner,Date.now())
-   db.prepare('INSERT INTO grants VALUES(?,?,?,?,?)').run(digest(code),owner,client,p.code_challenge,Date.now()+90000)
+   await db.change('DELETE FROM grants WHERE owner=? OR expires<?',owner,Date.now())
+   await db.change('INSERT INTO grants VALUES(?,?,?,?,?)',digest(code),owner,client,p.code_challenge,Date.now()+90000)
    redirect.searchParams.set('code',code)
   }else redirect.searchParams.set('error','access_denied')
   return json({url:redirect.href})
@@ -74,20 +73,20 @@ export function connection(db,config,billing,limit){
   let owner
   if(p.grant_type==='authorization_code'){
    if(p.redirect_uri!==callback||!/^[A-Za-z0-9._~-]{43,128}$/.test(p.code_verifier||''))return invalid()
-   const row=db.prepare('DELETE FROM grants WHERE code=? AND client=? AND challenge=? AND expires>? RETURNING owner').get(digest(p.code||''),client,digest(p.code_verifier),Date.now())
+   const row=await db.one('DELETE FROM grants WHERE code=? AND client=? AND challenge=? AND expires>? RETURNING owner',digest(p.code||''),client,digest(p.code_verifier),Date.now())
    owner=row?.owner
   }else if(p.grant_type==='refresh_token'){
-   const row=db.prepare('DELETE FROM links WHERE refresh=? AND client=? AND refresh_until>? RETURNING owner').get(digest(p.refresh_token||''),client,Date.now())
+   const row=await db.one('DELETE FROM links WHERE refresh=? AND client=? AND refresh_until>? RETURNING owner',digest(p.refresh_token||''),client,Date.now())
    owner=row?.owner
   }else return err('unsupported_grant_type')
   if(!owner||!await billing.entitled(owner))return invalid()
   const access=key(),refresh=key()
-  db.prepare('INSERT OR REPLACE INTO links VALUES(?,?,?,?,?,?)').run(owner,client,digest(access),Date.now()+900000,digest(refresh),Date.now()+30*86400000)
+  await db.change('INSERT INTO links(owner,client,access,expires,refresh,refresh_until) VALUES(?,?,?,?,?,?) ON CONFLICT(owner) DO UPDATE SET client=excluded.client,access=excluded.access,expires=excluded.expires,refresh=excluded.refresh,refresh_until=excluded.refresh_until',owner,client,digest(access),Date.now()+900000,digest(refresh),Date.now()+30*86400000)
   return json({access_token:access,refresh_token:refresh,expires_in:900,token_type:'Bearer',scope:grantScope})
  }
- function revoke(p){
+ async function revoke(p){
   const id=digest(p.token||'')
-  db.prepare('DELETE FROM links WHERE access=? OR refresh=?').run(id,id)
+  await db.change('DELETE FROM links WHERE access=? OR refresh=?',id,id)
   return json({})
  }
  async function mcp(body,bearer){
@@ -102,7 +101,7 @@ export function connection(db,config,billing,limit){
   if(method!=='tools/call')return error(-32601,'Unknown method')
   if(params?.name!==tool.name)return error(-32602,'Unknown tool')
   const token=/^Bearer ([\w-]{43})$/i.exec(bearer||'')?.[1]
-  const link=token&&db.prepare('SELECT owner FROM links WHERE access=? AND expires>?').get(digest(token),Date.now())
+  const link=token&&await db.one('SELECT owner FROM links WHERE access=? AND expires>?',digest(token),Date.now())
   const fail=text=>({isError:true,content:[{type:'text',text}]})
   if(!link)return result({...fail('Connect your A3CFCN account.'),_meta:{'mcp/www_authenticate':['Bearer resource_metadata="'+meta+'", scope="'+grantScope+'", error="invalid_token", error_description="Reconnect your A3CFCN membership"']}})
   if(limit('render:'+link.owner,25))return result(fail('Try again in one minute.'))
