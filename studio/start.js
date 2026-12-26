@@ -1,0 +1,7 @@
+init();document.documentElement.style.setProperty('--valley','url('+M.valley+')');$('#sky').style.setProperty('--mobile','url('+M.valley+')');animateScene()
+dbDone=bootStudio()
+act('#profile',async()=>{await dbDone;portable?signInPanel():accountPanel()})
+act('#plans',async()=>{await dbDone;plansPanel()})
+act('#settings',async()=>{await dbDone;settingsPanel()})
+act('#engine',modePanel)
+dbDone.then(()=>{const openRoute=()=>{if(dirty)return;if(location.hash==='#plans')plansPanel();if(location.hash==='#billing')accountPanel('billing')};openRoute();addEventListener('hashchange',openRoute)})
