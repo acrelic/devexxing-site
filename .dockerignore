@@ -1,5 +1,6 @@
 .git
 .env*
+A3CFCN-Presets.json
 data
 node_modules
 checks

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>A3CFCN — Roblox Thumbnail Studio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#148fee">
-<meta name="description" content="Turn your vision into art. Remix Roblox scenes and screenshots, design a game icon, and export a full-size PNG.">
+<meta name="description" content="Turn your vision into art. Explore Roblox thumbnail art and get A3CFCN for ChatGPT.">
 <meta property="og:title" content="A3CFCN — Roblox Thumbnail Studio">
 <meta property="og:description" content="Turn Your Vision Into Art.">
 <meta property="og:type" content="website">
@@ -15,51 +15,36 @@
 <link rel="apple-touch-icon" href="/avatar.png">
 <link rel="preload" href="/media/valley.webp" as="image">
 <link rel="preload" href="/media/wordmark.webp" as="image">
-<link rel="stylesheet" href="/studio.css">
+<link rel="stylesheet" href="/showcase.css">
 </head>
-<body>
-<div id="sky" aria-hidden="true"><img id="panorama" alt=""><div class="beam"></div><canvas id="dust"></canvas></div>
+<body id="home">
+<div id="sky" aria-hidden="true"><img id="panorama" src="/media/valley.webp" alt=""><div class="beam"></div><canvas id="dust"></canvas></div>
 <header>
- <a href="#create" id="brand" aria-label="A3CFCN Create"><svg viewBox="0 0 63 54" fill="currentColor"><path d="M30 28C20 11 2 3 2 10S4 34 19 34C9 42 13 52 20 51C25 51 30 43 31 35C34 44 38 51 43 50C51 49 53 40 44 34C57 32 62 12 60 8C56 2 40 15 33 28Z"/><path d="M31 0q1 10 10 11q-9 1-10 11q-1-10-10-11Q30 10 31 0"/></svg><b>A3CFCN</b></a>
- <nav class="glass" aria-label="Workspace"><button id="createTab" class="selected" data-i="wand">Create</button><button id="galleryTab" data-i="grid">My creations</button></nav>
- <div class="tools"><button id="plans" class="glass" data-i="crown" aria-label="Plans">Plans</button><button id="sound" class="glass circle" aria-label="Play meadow sounds" title="Play meadow sounds" data-i="mute"></button><button id="settings" class="glass circle" aria-label="Studio settings" title="Studio settings" data-i="settings"></button><button id="profile" class="circle visitor" aria-label="Account and billing" title="Profile"><img alt="" id="avatar"><span id="authText">Sign in</span></button></div>
+ <a href="#home" id="brand" aria-label="A3CFCN Home"><svg viewBox="0 0 63 54" fill="currentColor"><path d="M30 28C20 11 2 3 2 10S4 34 19 34C9 42 13 52 20 51C25 51 30 43 31 35C34 44 38 51 43 50C51 49 53 40 44 34C57 32 62 12 60 8C56 2 40 15 33 28Z"/><path d="M31 0q1 10 10 11q-9 1-10 11q-1-10-10-11Q30 10 31 0"/></svg><b>A3CFCN</b></a>
+ <nav><a href="#work">Portfolio</a><button type="button" data-action="access">Membership</button></nav>
+ <div class="tools">
+ <button class="sound" id="sound" title="Play meadow sounds" aria-label="Play meadow sounds" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 5 9H2v6h3l6 5z"/><path id="waves" d="m16 9 6 6m0-6-6 6"/></svg></button>
+ <button id="account" class="white" data-action="account">Sign in</button></div>
 </header>
-<main id="create">
+<main>
+<section class="hero">
  <div class="identity">
-  <h1 aria-label="A3CFCN"><img alt="" id="cloud" draggable="false">
+  <h1 aria-label="A3CFCN"><img alt="" id="cloud" src="/media/wordmark.webp" draggable="false">
    <i class="gleam g1"></i><i class="gleam g2"></i><i class="gleam g3"></i><i class="gleam g4"></i>
   </h1>
   <div class="flight left"></div><div class="flight right"></div>
-  <div class="tagline">Roblox Thumbnail Studio</div>
+  <p class="tagline">Turn Your Vision Into Art.</p>
+  <p class="intro">Create Roblox thumbnails inside ChatGPT.</p>
+  <button class="buy" data-action="access">Get the plugin <span>€10 / month</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
  </div>
- <div class="studio">
-  <section class="composer" aria-label="New thumbnail">
-   <div class="composeTop">
-    <textarea id="idea" rows="2" placeholder="Describe your thumbnail..." aria-label="Thumbnail prompt" maxlength="1600" spellcheck="true"></textarea>
-    <button id="engine" class="muted" title="Generation mode" aria-haspopup="dialog"><span></span></button>
-   </div>
-   <div id="matching" hidden><button id="matched"></button><button id="browse">Change scene</button></div>
-   <div id="attached" hidden><img alt="Reference"><div><b id="refTitle"></b><small id="refHint"></small></div><button id="detach" aria-label="Remove image" data-i="close"></button></div>
-   <div class="bar">
-    <input id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
-    <button class="tool" data-i="image" id="add" title="Upload, paste or drop an image" aria-label="Add image"><span>Add image</span></button>
-    <button class="tool" id="style" aria-label="Choose style"></button>
-    <button class="tool" id="ratio" aria-label="Choose size"></button>
-    <div class="spacer"></div>
-    <button id="enhance" data-i="wand" aria-label="Enhance prompt" title="Enhance prompt"></button>
-    <button class="primary" data-i="stars" id="generate" title="Generate (Ctrl + Enter)">Generate</button>
-   </div>
-   <div class="dropHint">Drop your image here</div>
-  </section>
- </div>
+</section>
+<section id="work" aria-labelledby="galleryTitle">
+ <div class="galleryTitle"><i></i><h2 id="galleryTitle">Selected work</h2><i></i></div>
+ <div class="grid"><!--gallery--></div>
+</section>
+<footer><span>© A3CFCN</span><a href="#home">Back to top ↑</a><button data-action="access">Get access →</button></footer>
 </main>
-<main id="library" hidden>
- <div class="libHeading"><h2>My creations</h2><button class="primary" data-i="plus" id="new">New thumbnail</button></div>
- <div id="storageHint"></div><div class="libBar"><div id="searchBox" data-i="search"><input id="search" aria-label="Search projects" placeholder="Search creations..." type="search"></div><button id="favorites" aria-pressed="false" data-i="heart">Favorites</button></div>
- <div id="items"></div>
-</main>
-<dialog id="modal" aria-labelledby="modalHeading"><div id="dialogBody"></div></dialog>
-<div id="pop" hidden></div><div id="toast" role="status" hidden></div>
-<div class="busy" hidden><div class="flight"></div><h2 id="busyText">Composing your scene</h2><button id="cancel" class="glass">Cancel</button></div>
-<script src="/studio.js"></script>
+<dialog id="panel" aria-labelledby="heading"><button class="close" aria-label="Close" data-action="close">×</button><div id="body"></div><p role="status" id="notice"></p></dialog>
+<dialog id="viewer" aria-label="Artwork viewer"><button class="close" data-action="hide" aria-label="Close image">×</button><img id="large" alt=""><div><button aria-label="Previous image" data-action="prev">←</button><span id="counter"></span><button aria-label="Next image" data-action="next">→</button></div></dialog>
+<script src="/showcase.js"></script>
 </body></html>

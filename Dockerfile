@@ -6,6 +6,7 @@ RUN npm ci --omit=dev --ignore-scripts && mkdir /app/data && chown node:node /ap
 COPY server.js ./
 COPY studio ./studio
 COPY public ./public
+COPY storefront ./storefront
 USER node
 VOLUME ["/app/data"]
 EXPOSE 8080

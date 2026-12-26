@@ -1,22 +1,34 @@
 # A3CFCN
 
-Roblox Thumbnail Studio runs at `/` and `/app`. Pick a scene or upload an image, customize the design and export a PNG. Guests keep work in the current browser. Registered artists get a private gallery of up to 100 projects.
+A public Roblox art portfolio and an account-based subscription for the A3CFCN ChatGPT connector. The portfolio is available at `/` and `/app`. The ordered gallery is in `storefront/portfolio.json`. Public sign-in and the membership screen work with sales closed. The server never grants access from the checkout return URL or a legacy preview plan.
 
-The editor remixes local artwork. It does not call an AI service. Plans, credit packs and receipts are previews. No card details are collected and no money changes hands.
+## Development
 
-## Local development
+Use Node.js 22.13 or later. Run `npm ci`, `npm test` and `npm start`. Open http://127.0.0.1:3000/ or use `start.bat` on Windows. The tests use temporary databases, signed local webhook fixtures and a simulated Stripe account. No external payment is made.
 
-Use Node.js 22.13 or later. Run `npm ci`, then `npm start` and open http://127.0.0.1:3000/. On Windows, `start.bat` handles startup. Run `npm test` to exercise the server using a temporary database.
+## Hosting
 
-## Docker deployment
+Build from this directory using the Dockerfile and route the HTTPS host to port 8080. Keep one instance and mount a persistent volume at `/app/data` writable by the node user. Back up the SQLite database before replacing a container. Verify that a test login survives redeployment. Accounts use usernames and passwords. Email recovery is unavailable.
 
-Build from the repository root with the included Dockerfile. The default container port is 8080. Forward the public HTTPS host to the container, preserving the Host header. If your proxy changes that header, set `PUBLIC_ORIGIN` to the canonical HTTPS origin.
+Leave `A3CFCN_SALES` off on the public site during testing. Use a private HTTPS test deployment with separate storage and test credentials. Store private values in the host's secret manager. Keep them out of GitHub, images and client code.
 
-Mount a persistent, writable volume at `/app/data` for the node user. The app stores accounts, sessions, saved artwork and preview billing history together in SQLite. Use one running instance per database, monitor disk usage and back up the volume. Replacing an unmounted container can lose account data. Never commit the database or expose the data directory as static files.
+| Host setting | Value |
+| --- | --- |
+| `PUBLIC_ORIGIN` | Canonical HTTPS site origin, by default https://devexxing.xyz |
+| `STRIPE_SECRET_KEY` | Restricted server key with access to create customers, create and read Checkout Sessions, create billing portal sessions and read prices, subscriptions, invoices, tax settings and registrations |
+| `STRIPE_PRICE_ID` | Active recurring EUR price, 1000 cents per month with inclusive tax behavior |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret for the event destination on the same Stripe account and mode |
+| `A3CFCN_PRESETS` | Contents of the private one-line presets JSON from the site owner |
+| `A3CFCN_SALES` | Set to `on` last, in the intended environment |
 
-```sh
-docker build -t a3cfcn .
-docker run --rm -p 127.0.0.1:8080:8080 -v a3cfcn-data:/app/data a3cfcn
-```
+## Verify in test mode
 
-The account system uses usernames and passwords. It has no email recovery. New accounts start on Free and can try the Studio plan through the preview checkout.
+1. Confirm the product tax category, head office, applicable registrations and inclusive price in Stripe Tax. The checkout requires active tax settings and at least one active registration. Configure the customer portal for payment method updates, invoices and cancellation at period end. Keep price and quantity changes disabled.
+2. Point a Stripe webhook to the deployment’s `/stripe/webhook`. Select `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed` and `customer.subscription.created`, `.updated` and `.deleted`. Set its signing secret on the host. The server rechecks current subscription and invoice state on each relevant event.
+3. Set the private host values, enable sales there and test a subscription through Stripe Checkout. Verify a paid account can download the connector and open the billing portal. Verify an unpaid account cannot. Do not mix test and production accounts or databases.
+4. The connector targets `https://devexxing.xyz/mcp`. For staging use a separate copy of the connector with all endpoint origins in `.mcp.json` set to the staging origin. Import on a ChatGPT account with plugin support. Authorize the connection, request a thumbnail, replace the connection, disconnect it and test cancellation. The allowed OAuth redirect is `https://chatgpt.com/connector_platform_oauth_redirect`.
+5. Before any separately approved live rollout, verify production storage, live tax settings, the live price, credentials and webhook separately. Test end to end before advertising availability.
+
+## Access model
+
+The ZIP is a thin client. Its source is public. Art direction comes from the authenticated server and image creation takes place in ChatGPT where available. Never distribute earlier standalone builds or private presets. A copied client still needs an active membership. Only one linked OAuth session is stored per account. Signing out of the website leaves the connection intact until disconnected, replaced or revoked. Paid status is cached for up to one minute between requests and refreshed on billing events. Treat shared passwords, copied results, refunds and disputes as separate account support issues. The service has no automated refund or dispute policy.

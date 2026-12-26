@@ -2,10 +2,11 @@ import http from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {createHash,randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
-import {mkdirSync,readFileSync,readdirSync} from 'node:fs'
+import {mkdirSync,readFileSync} from 'node:fs'
 import {resolve,dirname,join} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
-import {serve} from './studio/service.mjs'
+import {commerce,fromEnvironment} from './storefront/billing.mjs'
+import {connection} from './storefront/connect.mjs'
 import {membership,avatars} from './studio/catalog.mjs'
 
 const root=dirname(fileURLToPath(import.meta.url))
@@ -19,44 +20,38 @@ const rawCookie=req=>req.headers.cookie?.match(/(?:^|;\s*)artist=([0-9a-f]{64})(
 const nonce=()=>randomBytes(32).toString('hex')
 const safeLogin=/^[a-z0-9_]{3,24}$/
 const ttl=60000
-const maxRequest=12*1024*1024
-const readJson=async(req,limit)=>{
- let size=0,buf=[]
- for await (const chunk of req){size+=chunk.length;if(size>limit)throw Error('limit');buf.push(chunk)}
- return JSON.parse(Buffer.concat(buf).toString('utf8'))
+async function bytes(req,limit=16384){
+ let length=0,parts=[]
+ for await(const b of req){length+=b.length;if(length>limit)throw Error('Request too large');parts.push(b)}
+ return Buffer.concat(parts)
 }
+const readJson=async(req,limit)=>JSON.parse((await bytes(req,limit)).toString())
 function createAssets(){
  const assets=new Map()
  const add=(name,type,contents)=>assets.set(name,{type,contents})
- const code=['assets.js','catalog.mjs','icons.js','themes.js','engine.js','app.js','editor.js','animate.js','data.js','plans.js','account.js','start.js']
- const js=code.map(f=>read('studio/'+f)).join('\n;\n').replace(/^export /gm,'')
- add('/studio.js','text/javascript; charset=utf-8','(()=>{\n"use strict";\n'+js+'\n})();')
- add('/studio.css','text/css; charset=utf-8',['fonts.css','main.css','plans.css','login.css'].map(f=>read('studio/'+f)).join('\n'))
- const html=read('public/index.html')
- for(const route of ['/','/app','/app/','/index.html'])add(route,'text/html; charset=utf-8',html)
- for(const name of ['avatar.png','share.webp',...readdirSync(join(root,'public/media')).map(f=>'media/'+f)]){
+ const gallery=JSON.parse(read('storefront/portfolio.json'))
+ const tiles=gallery.map(({file,alt},i)=>{
+  if(!/^art-\d\d\.webp$/.test(file)||/[<>&"]/.test(alt))throw Error('Invalid project')
+  add('/work/'+file,'image/webp',readFileSync(join(root,'public/work',file)))
+  return '<button class="shot" aria-label="View '+alt+'"><img alt="'+alt+'" src="/work/'+file+'" width="960" height="540" loading="'+(i<3?'eager':'lazy')+'"></button>'
+ }).join('\n')
+ const html=read('public/index.html').replace('<!--gallery-->',tiles)
+ for(const route of ['/','/app','/app/','/index.html','/oauth/authorize'])add(route,'text/html; charset=utf-8',html)
+ add('/showcase.css','text/css; charset=utf-8',['studio/fonts.css','storefront/flight.css','storefront/site.css'].map(read).join('\n'))
+ add('/showcase.js','text/javascript; charset=utf-8',read('studio/animate.js').split('function revealCanvas')[0]+'\n'+read('storefront/site.js'))
+ for(const name of ['avatar.png','share.webp','media/wordmark.webp','media/valley.webp','media/ambient.wav']){
   const type={png:'image/png',webp:'image/webp',wav:'audio/wav'}[name.split('.').pop()]
-  if(type)add('/'+name,type,readFileSync(join(root,'public',name)))
+  add('/'+name,type,readFileSync(join(root,'public',name)))
  }
  return assets
 }
-function storage(db){
- db.exec(read('studio/schema.sql'))
- const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)}),run:()=>({meta:stmt.run(...args)})}}}}}
- const insert=db.prepare('INSERT INTO blobs (id, data, mime) VALUES(?,?,?)')
- const lookup=db.prepare('SELECT data,mime FROM blobs WHERE id=?')
- const remove=db.prepare('DELETE FROM blobs WHERE id=?')
- const BUCKET={
-  async put(id,data,options){insert.run(id,data,options?.httpMetadata?.contentType||'application/json')},
-  async get(id){const row=lookup.get(id);if(row)return {body:row.data,json:()=>JSON.parse(row.data),httpMetadata:{contentType:row.mime}}},
-  async delete(ids){for(const id of ids)remove.run(id)}
- }
- return {DB,BUCKET}
-}
-export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data')){
+export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data'),config=fromEnvironment()){
  mkdirSync(dataDir,{recursive:true,mode:0o700})
  const db=new DatabaseSync(join(dataDir,'studio.sqlite'))
- const env=storage(db),assets=createAssets()
+ db.exec(read('studio/schema.sql'))
+ const assets=createAssets()
+ const billing=commerce(db,config)
+ const link=connection(db,config,billing,limited)
  const limits=new Map()
  function limited(key,max){
   const now=Date.now()
@@ -79,8 +74,8 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data')){
   let data
   try{data=await readJson(req,4096)}catch{return reject('Check your account details.')}
   const handle=typeof data?.handle==='string'?data.handle.trim().toLowerCase():''
-  if(!safeLogin.test(handle))return reject('Use 3–24 letters, numbers or underscores for your username.')
-  if(typeof data.password!=='string'||data.password.length<12||data.password.length>128)return reject('Use a password with 12–128 characters.')
+  if(!safeLogin.test(handle))return reject('Use 3-24 letters, numbers or underscores for your username.')
+  if(typeof data.password!=='string'||data.password.length<12||data.password.length>128)return reject('Use a password with 12-128 characters.')
   if(limited('handle:'+handle,10))return reject('Try again in a minute.',429)
   const registration=op==='register'
   const account=db.prepare('SELECT id,salt,digest FROM users WHERE handle=?').get(handle)
@@ -110,44 +105,85 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data')){
   cookie(token,sessionAge)
   return json(200,{ok:true})
  }
- async function api(req,res,url,origin){
-  const op=url.searchParams.get('op'),post=req.method==='POST'
+ async function route(req,res,url,origin){
+  const path=url.pathname,post=req.method==='POST',get=req.method==='GET'
+  if(get&&path.startsWith('/.well-known/'))return link.metadata(path)
+  if(post&&path==='/stripe/webhook'){
+   const raw=await bytes(req,1024*1024)
+   return new Response(null,{status:await billing.receive(raw,req.headers['stripe-signature'])})
+  }
+  if(post&&['/oauth/register','/oauth/token','/oauth/revoke','/mcp'].includes(path)){
+   if(limited('external:'+req.socket.remoteAddress,500))return reject('Please try later.',429)
+   const type=req.headers['content-type']?.split(';')[0]
+   if(path==='/oauth/register'||path==='/mcp'){
+    if(type!=='application/json')return reject('JSON required',415)
+    let obj
+    try{obj=await readJson(req,32768)}catch{return reject('Malformed JSON')}
+    if(path==='/mcp')return link.mcp(obj,req.headers.authorization)
+    return link.register(obj)
+   }
+   if(type!=='application/x-www-form-urlencoded')return reject('Invalid format',415)
+   const form=new URLSearchParams((await bytes(req)).toString()),p=Object.fromEntries(form)
+   if(form.size!==Object.keys(p).length)return reject('Duplicate parameter')
+   return path==='/oauth/token'?link.exchange(p):link.revoke(p)
+  }
+  if(path==='/mcp')return new Response(null,{status:405,headers:{Allow:'POST'}})
+  if(!['/api/studio','/plugin.zip'].includes(path))return reject('Not found',404)
+  const op=url.searchParams.get('op')
   if(post){
-   if(req.headers.origin!==origin||req.headers['x-studio']!=='A3CFCN'||req.headers['content-type']!=='application/json')return reject('Refresh the studio and try again.',403)
-   if(+req.headers['content-length']>maxRequest)return reject('Image too large.',413)
-   if(['login','register','logout'].includes(op))return authenticate(req,res,op,origin.startsWith('https:'))
+   if(req.headers.origin!==origin||req.headers['x-studio']!=='A3CFCN'||req.headers['content-type']!=='application/json')return reject('Reload and try again.',403)
+   if(+req.headers['content-length']>16384)return reject('Request too large',413)
+   if(path==='/api/studio'&&['login','register','logout'].includes(op))return authenticate(req,res,op,origin.startsWith('https:'))
   }
   const who=session(req)
-  if(!who)return !post&&op==='me'?json(200,{guest:true}):reject('Please sign in again.',401)
-  if(limited(who.userId,post?100:350))return reject('Too many requests. Please wait a minute.',429)
-  if(!['me','list','preview','open','profile','checkout','cancel','resume','favorite','remove','save'].includes(op))return reject('Unknown action.',404)
-  const opts={method:req.method,headers:req.headers}
-  if(post){opts.body=req;opts.duplex='half'}
-  return serve(new Request(url,opts),env,who)
+  if(!who)return get&&op==='me'&&path==='/api/studio'?json(200,{guest:true,enabled:billing.enabled}):reject('Sign in to continue.',401)
+  const id=who.userId
+  if(limited('member:'+id,60))return reject('Please wait a minute.',429)
+  if(get&&path==='/plugin.zip'){
+   if(!await billing.entitled(id))return reject('Membership required.',403)
+   return new Response(readFileSync(join(root,'storefront/A3CFCN.zip')),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="A3CFCN.zip"'}})
+  }
+  if(path!=='/api/studio')return reject('Not found',404)
+  if((get&&op==='me')||(post&&op==='refresh')){
+   if(post&&limited('refresh:'+id,8))return reject('Wait a minute before refreshing.',429)
+   return json(200,{handle:who.handle,...await billing.status(id,post)})
+  }
+  if(!post)return reject('Not found',404)
+  if(op==='checkout'||op==='portal'){
+   if(limited('billing:'+id,8))return reject('Please wait a minute.',429)
+   const result=await billing[op](id)
+   return json(result.error?409:200,result)
+  }
+  if(op==='disconnect'){link.disconnect(id);return json(200,{ok:true})}
+  if(op==='connect'){
+   const data=await readJson(req,16384)
+   if(!await billing.entitled(id))return reject('Membership required.',403)
+   if(typeof data?.params!=='string'||typeof data?.allow!=='boolean')return reject('Invalid request.')
+   return link.authorize(id,data.params,data.allow)
+  }
+  return reject('Unknown action.',404)
  }
  const app=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
-  res.setHeader('Referrer-Policy','same-origin')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'")
+  res.setHeader('Referrer-Policy','no-referrer')
+  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'")
   res.setHeader('Cache-Control','private, no-store')
   try{
-   if(!req.headers.host||!/^[a-z0-9.:[\]-]+$/i.test(req.headers.host))return res.writeHead(400).end()
-   const local=/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host)
-   const origin=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN).origin:(local?'http://':'https://')+req.headers.host
+   const host=req.headers.host
+   if(!host||!/^[a-z0-9.:[\]-]+$/i.test(host))return res.writeHead(400).end()
+   const local=/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)
+   const origin=local?'http://'+host:config.origin
    const url=new URL(req.url,origin)
    if(url.origin!==origin)return res.writeHead(400).end()
    const asset=assets.get(url.pathname)
    if(asset&&['GET','HEAD'].includes(req.method)){
-    const headers={'Content-Type':asset.type,'Content-Length':Buffer.byteLength(asset.contents)}
-    headers['Cache-Control']=asset.type.startsWith('text/')?'no-cache':'public, max-age=3600'
-    res.writeHead(200,headers);return res.end(req.method==='HEAD'?undefined:asset.contents)
+    res.writeHead(200,{'Content-Type':asset.type,'Content-Length':Buffer.byteLength(asset.contents),'Cache-Control':asset.type.startsWith('text/')?'no-cache':'public, max-age=3600'})
+    return res.end(req.method==='HEAD'?undefined:asset.contents)
    }
-   if(url.pathname!=='/api/studio')return res.writeHead(404).end('Not found')
-   if(!['GET','POST'].includes(req.method))return res.writeHead(405).end()
-   const reply=await api(req,res,url,origin)
+   const reply=await route(req,res,url,origin)
    const content=Buffer.from(await reply.arrayBuffer())
    res.writeHead(reply.status,Object.fromEntries(reply.headers));res.end(content)
-  }catch{if(!res.headersSent)res.writeHead(500,{'Content-Type':'application/json'});res.end('{"error":"Could not sync. Try again."}')}
+  }catch{if(!res.headersSent)res.writeHead(503,{'Content-Type':'application/json'});res.end('{"error":"Service unavailable. Try again shortly."}')}
  })
  app.on('close',()=>db.close())
  return app
