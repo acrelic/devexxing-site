@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A3CFCN Studio · Roblox thumbnails</title>
+<meta name="description" content="Create Roblox thumbnails with A3CFCN Studio. Pair your Windows PC, choose a look and open your local gallery.">
+<meta name="theme-color" content="#1078da">
+<link rel="icon" href="/avatar.png"><link rel="stylesheet" href="/app/studio.css"></head>
+<body data-screen="pair"><div class="land"></div><div class="glints"></div>
+<header><a class="brand" href="/" aria-label="A3CFCN portfolio"><svg viewBox="0 0 63 54" fill="currentColor"><path d="M30 28C20 11 2 3 2 10S4 34 19 34C9 42 13 52 20 51C25 51 30 43 31 35C34 44 38 51 43 50C51 49 53 40 44 34C57 32 62 12 60 8C56 2 40 15 33 28Z"/><path d="M31 0q1 10 10 11q-9 1-10 11q-1-10-10-11Q30 10 31 0"/></svg>A3CFCN</a>
+<nav id="tabs" hidden><button data-a="create" class="selected" data-i="brush">Create</button><button data-a="library" data-i="grid">Gallery</button></nav>
+<div class="rightNav" id="tools" hidden><button data-a="connection" data-i="link" class="glass"><span id="connected">Checking Codex</span></button><button data-a="settings" data-i="gear" class="round glass" title="License &amp; settings" aria-label="License and settings"></button></div>
+<span id="label">THUMBNAIL STUDIO</span></header>
+<main>
+<section class="hero"><div id="title"><img class="cloud" src="/media/wordmark.webp" alt="A3CFCN"><i class="gleam g1"></i><i class="gleam g2"></i><i class="gleam g3"></i><div class="flight left"></div><div class="flight right"></div></div><h1>Turn Your Vision Into Art.</h1></section>
+<div class="card"><section class="view" id="pair">
+ <div class="flag" data-i="link">STUDIO FOR WEB</div>
+ <h2>Connect your PC</h2>
+ <p class="intro">Create thumbnails here with your own Codex account. The connector keeps your key and gallery on this PC.</p>
+ <a id="download" href="/app/A3CFCN-Connector.zip" download class="download">
+  <span class="pcIcon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 4l8-1v8H2zm9-1 11-1.6V11H11zM2 12h8v8l-8-1zm9 0h11v9.6L11 20z"/></svg></span>
+  <span><strong>Download connector</strong><small>Windows 10 or 11 · x64 · 5 MB</small></span><i data-i="save"></i>
+ </a>
+ <p class="steps">Extract the ZIP and open <strong>A3CFCN-Connector.exe</strong>. Leave it running while you create.</p>
+ <label for="pairCode">Pairing code <small>From the connector</small></label>
+ <input id="pairCode" maxlength="12" inputmode="numeric" spellcheck="false" autocomplete="off" placeholder="0000   0000" aria-describedby="pairError">
+ <button id="pairNow" class="main" data-i="link">Connect to Studio</button>
+ <div role="status" id="pairError"></div>
+ <details class="help"><summary>Connection help</summary>
+ <p>Use Chrome or Edge on the same Windows PC as the connector. If asked, allow access to the local network for this site. Approve the Windows prompt only if the address matches this site at devexxing.xyz or www.devexxing.xyz.</p>
+ <p>The pairing code lasts five minutes. It’s different from the A3R activation key. To switch browsers, choose Disconnect in the connector and use the new code.</p>
+ <p>The connector is an unsigned preview. Only run it if you trust its source. You’ll need an eligible ChatGPT account and <a target="_blank" rel="noopener noreferrer" href="https://developers.openai.com/codex/cli/">Codex CLI</a> for generation.</p></details>
+</section>
+
+<section class="view" id="unlock" hidden>
+  <div class="trail"><span class="on">1</span> Activate <i></i><span>2</span> Connect Codex</div>
+  <h2 id="lockTitle">Unlock your studio</h2>
+  <p>Use Copy to send the full device code to your issuer. Paste the key you get back below.</p>
+  <label for="device">Device ID · Click Copy for the full code</label>
+  <div class="codebox"><code id="device"></code><button class="light" data-a="device" data-i="copy">Copy</button></div>
+  <label for="key">A3CFCN plan key</label>
+  <textarea spellcheck="false" id="key" autocomplete="off" placeholder="Paste your A3R key here" maxlength="512" rows="3"></textarea>
+  <div id="keyError" role="alert"></div>
+  <button data-a="activate" class="main" data-i="key">Activate studio</button>
+  <div class="foot" data-i="shield">Your key stays on this Windows account</div>
+  <p class="requires">Image generation requires your own Codex CLI installation and an eligible ChatGPT account with available usage.</p>
+</section>
+<section class="view" id="setup" hidden>
+  <div class="trail"><span class="done">✓</span> Activated <i></i><span class="on">2</span> Connect Codex</div>
+  <h2 id="setupTitle">Connect Codex</h2>
+  <p id="setupIntro"></p>
+  <div id="checklist">
+    <div class="checkrow" id="installStep">
+      <div class="iconbase" data-i="monitor"></div><div class="info"><strong>Codex CLI for Windows</strong><small id="installState"></small></div>
+      <button data-a="browse" class="text">Browse</button>
+    </div>
+    <div id="fileLine" hidden><span id="pathView" dir="ltr"></span></div>
+    <div class="checkrow" id="accountStep">
+      <div class="iconbase" data-i="link"></div><div class="info"><strong>Your ChatGPT account</strong><small id="loginState"></small></div>
+      <button data-a="login" class="text" id="againLogin" hidden>Sign in again</button>
+    </div>
+  </div>
+  <div id="usageInfo">Each generation uses your Codex allowance. Your idea, matching style images and any attached reference go to OpenAI.</div>
+  <details id="privacy"><summary>How Studio uses Codex</summary><p>Studio runs your selected CLI when you check the connection, sign in or request an image. Codex handles sign-in. Only enter your password on OpenAI’s sign-in page.</p>
+  <p>Studio looks for the generated image from the job you started. If the PNG is missing, it checks that job’s matching local Codex record for the image. Codex may keep its own copy of the request and images. Your gallery is saved locally.</p>
+  <button data-a="unlink" class="text" id="unlink" hidden>Forget this installation</button></details>
+  <div id="setupError" role="alert"></div>
+  <div id="setupActions"></div>
+</section>
+<section class="view" id="creator" hidden>
+  <div class="heading"><h2 id="formtitle">New artwork</h2><button class="text" data-a="idea" data-i="spark">Inspire me</button></div>
+  <label for="idea">Your game idea <small id="count"></small></label>
+  <div class="inputbox">
+    <textarea id="idea" rows="4" maxlength="1600" placeholder="Bacon jumps off a moving train just as a giant hand smashes through the bridge."></textarea>
+    <div class="attachments">
+      <button class="text add" data-a="pick" data-i="image" id="addref">Add your reference</button>
+      <div id="attached" hidden><img alt="" id="refpic"><button data-a="pick" id="refname"></button><button data-a="drop" data-i="x" aria-label="Remove reference"></button></div>
+      <small id="countHint">PNG or JPG</small>
+    </div>
+  </div>
+  <div class="heading"><label>Art style <small id="stylehint"></small></label><button data-a="styles" class="text" id="browseStyles">All 20 styles &#8250;</button></div>
+  <div class="options styles" id="styles"></div>
+  <label>Format</label><div class="options ratios" id="ratios"></div>
+  <label for="caption">Text on artwork <small>Optional</small></label>
+  <input id="caption" maxlength="60" placeholder="e.g. +1 SPEED">
+  <button data-a="build" class="main" data-i="spark" id="build"><span>Generate thumbnail</span></button>
+  <div class="foot" data-i="chip">1 credit per image · Codex limits also apply</div>
+</section>
+<section class="view" id="working" hidden>
+  <div class="orbit"><i></i><i></i><div data-i="spark"></div></div>
+  <p class="eyebrow" id="elapsed">0:00</p>
+  <h2 id="step" aria-live="polite">Preparing your scene</h2>
+  <p class="caption" id="making"></p>
+  <div class="barrun"></div>
+  <p class="smallnote">Keep the connector running. Your image will appear here and in Gallery.</p>
+  <button data-a="cancel" data-i="x" class="soft" id="cancel">Cancel generation</button>
+</section>
+<section class="view" id="result" hidden>
+  <div class="heading"><button class="text" data-a="revise" data-i="back">Edit idea</button><button class="text" data-a="library" data-i="grid">Gallery</button></div>
+  <div id="frame"><button id="enlarge" data-a="look" aria-label="See original image"><img id="heroimg" alt="Completed artwork"><span data-i="expand"></span></button></div>
+  <div class="summaryline"><strong id="summary"></strong><small id="size"></small></div>
+  <p id="description"></p>
+  <div class="row"><button class="soft" data-a="use" data-i="brush">Edit image</button><button class="soft" data-a="variant" data-i="repeat">New angle</button><button class="soft" data-a="again" data-i="spark">Regenerate</button></div>
+  <div class="export"><button class="main" data-a="save" data-mode="format" data-i="save">Save PNG</button><button class="main" data-a="more" data-i="down" aria-label="More export options"></button></div>
+  <div class="heading lower"><button class="text" data-a="create" data-i="plus">New artwork</button><button class="text remove" data-a="remove">Remove</button></div>
+</section>
+<section class="view" id="gallery" hidden>
+  <div class="heading"><h2>Gallery</h2><button class="text" data-a="import" data-i="image">Import PNG</button></div>
+  <p id="number"></p><div id="tiles"></div>
+</section>
+<section class="view" id="failed" hidden>
+  <div class="flag" data-i="chip">GENERATION PAUSED</div>
+  <h2>Something went wrong</h2><p id="reason"></p>
+  <div class="row"><button data-a="connection" class="soft" data-i="link">Connection</button><button data-a="library" class="soft" data-i="grid">Gallery</button></div>
+  <button data-a="revise" class="main" data-i="back">Return to my idea</button>
+</section>
+</div></main>
+<footer><span id="status"><i></i>Starting studio</span><div><button id="exitWeb" hidden>Disconnect</button><span id="version"><button class="quota" id="quota" data-a="quota" hidden></button></span></div></footer>
+<dialog id="modal"><button class="close" data-i="x" data-a="close" aria-label="Close dialog"></button><div id="detail"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/app/studio.js" defer></script></body></html>

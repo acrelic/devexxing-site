@@ -88,12 +88,48 @@ async function fixture(t,enabled=true){
  }
  return {state,send,post,api,me,login,paid,publish,call,grant,connect,price}
 }
+test('Studio serves the Windows connector separately from membership and plugin downloads',async t=>{
+ const f=await fixture(t,false)
+ const home=await f.send('/')
+ assert.doesNotMatch(home.headers.get('content-security-policy'),/49352/)
+ for(const path of ['/app','/app/','/app/index.html']){
+  const res=await f.send(path)
+  assert.equal(res.status,200)
+  assert.match(res.headers.get('content-security-policy'),/connect-src http:\/\/127\.0\.0\.1:49352;/)
+  assert.equal(res.headers.get('x-frame-options'),'DENY')
+  const html=await res.text()
+  assert.match(html,/id="pairCode"/)
+  assert.match(html,/href="\/app\/A3CFCN-Connector.zip"/)
+  assert.match(html,/href="\/app\/studio.css"/)
+  assert.match(html,/src="\/app\/studio.js"/)
+  assert.doesNotMatch(html,/class="shot"|netlify\.app/i)
+ }
+ const css=await (await f.send('/app/studio.css')).text()
+ assert.match(css,/@font-face/)
+ assert.match(css,/url\(\/media\/valley.webp\)/)
+ const js=await (await f.send('/app/studio.js')).text()
+ assert.match(js,/127\.0\.0\.1:49352/)
+ assert.doesNotMatch(js,/chrome\.webview/)
+ const zip=await f.send('/app/A3CFCN-Connector.zip')
+ assert.equal(zip.headers.get('content-type'),'application/zip')
+ assert.equal(zip.headers.get('content-disposition'),'attachment; filename="A3CFCN-Connector.zip"')
+ const data=Buffer.from(await zip.arrayBuffer())
+ assert.equal(data.readUInt32LE(0),0x04034b50)
+ assert.equal(data.length,Number(zip.headers.get('content-length')))
+ assert.ok(data.includes(Buffer.from('A3CFCN-Connector.exe')))
+ for(const name of ['issuer.vault','A3CFCN-Keys.exe','server.js','Connector.cs']){
+  assert.equal(data.includes(Buffer.from(name)),false)
+  assert.equal((await f.send('/app/'+name)).status,404)
+ }
+})
 test('Public gallery is the selected set in order. Closed sales never grant access.',async t=>{
  const f=await fixture(t,false)
  const html=await (await f.send('/')).text()
  const paths=[...html.matchAll(/src="(\/work\/art-(\d+)\.webp)"/g)]
  assert.deepEqual(paths.map(x=>+x[2]),[2,3,4,16,17,27,28,32,39,41,42,43,44,48,49,50,51,52])
- assert.ok(html.includes('\u20ac10 / month'))
+ assert.match(html,/href="\/app">Open Studio/)
+ assert.match(html,/data-action="access">Membership/)
+ assert.match(await (await f.send('/showcase.js')).text(),/\u20ac10 <small>\/ month/)
  for(const [,path] of paths){
   const r=await f.send(path)
   assert.equal(r.headers.get('content-type'),'image/webp')

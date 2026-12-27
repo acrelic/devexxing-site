@@ -36,7 +36,13 @@ function createAssets(){
   return '<button class="shot" aria-label="View '+alt+'"><img alt="'+alt+'" src="/work/'+file+'" width="960" height="540" loading="'+(i<3?'eager':'lazy')+'"></button>'
  }).join('\n')
  const html=read('public/index.html').replace('<!--gallery-->',tiles)
- for(const route of ['/','/app','/app/','/index.html','/oauth/authorize'])add(route,'text/html; charset=utf-8',html)
+ for(const route of ['/','/index.html','/oauth/authorize'])add(route,'text/html; charset=utf-8',html)
+ const studio=read('public/app/index.html')
+ for(const route of ['/app','/app/','/app/index.html'])add(route,'text/html; charset=utf-8',studio)
+ add('/app/studio.css','text/css; charset=utf-8',['studio/fonts.css','storefront/flight.css','public/app/studio.css'].map(read).join('\n'))
+ add('/app/studio.js','text/javascript; charset=utf-8',read('public/app/studio.js'))
+ add('/app/NOTICES.txt','text/plain; charset=utf-8',read('public/app/NOTICES.txt'))
+ add('/app/A3CFCN-Connector.zip','application/zip',readFileSync(join(root,'public/app/A3CFCN-Connector.zip')))
  add('/showcase.css','text/css; charset=utf-8',['studio/fonts.css','storefront/flight.css','storefront/site.css'].map(read).join('\n'))
  add('/showcase.js','text/javascript; charset=utf-8',read('studio/animate.js').split('function revealCanvas')[0]+'\n'+read('storefront/site.js'))
  for(const name of ['avatar.png','share.webp','media/wordmark.webp','media/valley.webp','media/ambient.wav']){
@@ -177,7 +183,13 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data'),con
    if(url.origin!==origin)return res.writeHead(400).end()
    const asset=assets.get(url.pathname)
    if(asset&&['GET','HEAD'].includes(req.method)){
-    res.writeHead(200,{'Content-Type':asset.type,'Content-Length':Buffer.byteLength(asset.contents),'Cache-Control':asset.type.startsWith('text/')?'no-cache':'public, max-age=3600'})
+    if(url.pathname==='/app'||url.pathname.startsWith('/app/')){
+     res.setHeader('X-Frame-Options','DENY')
+     res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=()')
+     res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src http://127.0.0.1:49352; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'")
+    }
+    if(asset.type==='application/zip')res.setHeader('Content-Disposition','attachment; filename="A3CFCN-Connector.zip"')
+    res.writeHead(200,{'Content-Type':asset.type,'Content-Length':Buffer.byteLength(asset.contents),'Cache-Control':asset.type.startsWith('text/')||asset.type==='application/zip'?'no-cache':'public, max-age=3600'})
     return res.end(req.method==='HEAD'?undefined:asset.contents)
    }
    const reply=await route(req,res,url,origin)

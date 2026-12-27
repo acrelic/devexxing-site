@@ -55,10 +55,7 @@ function account(){
 async function refresh(force=false){
  member=await api(force?'refresh':'me',force?{}:undefined)
  $('#account').textContent=member.guest?'Sign in':'My account'
- if(member.active)$('.buy').innerHTML='My membership →'
- else $('.buy').innerHTML=member.enabled?initialLabel:initialLabel.replace('Get the plugin','Membership')
 }
-const initialLabel=$('.buy').innerHTML
 function preview(i){
  frame=(i+cards.length)%cards.length
  const src=cards[frame].querySelector('img')

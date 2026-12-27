@@ -1,6 +1,12 @@
 # A3CFCN
 
-A public Roblox art portfolio and an account-based subscription for the A3CFCN ChatGPT connector. The portfolio is available at `/` and `/app`. The ordered gallery is in `storefront/portfolio.json`. Public sign-in and the membership screen work with sales closed. The server never grants access from the checkout return URL or a legacy preview plan.
+The Roblox art portfolio at `/` links to A3CFCN Studio at `/app`. The ordered gallery is in `storefront/portfolio.json`. Portfolio sign-in and the membership screen for the ChatGPT plugin work with sales closed. The server never grants access from the checkout return URL or a legacy preview plan.
+
+## Studio on Windows
+
+Open https://devexxing.xyz/app in Chrome or Edge on Windows 10 or 11 x64. Download and extract the unsigned connector preview. Run it on the same PC and enter its eight-digit code on the site. Check the origin on the Windows prompt before approving. Activate with a device-specific A3R key and sign in to the local Codex CLI with your own eligible account. Keep the connector open while using Studio.
+
+Studio uses local plan keys independently of plugin billing. The browser sends jobs directly to the Windows connector on 127.0.0.1 port 49352. Prompts and reference images are processed through the customer's Codex account. The gallery stays on that PC. The production connector accepts only the HTTPS origins devexxing.xyz and www.devexxing.xyz. Local development serves the UI without production pairing.
 
 ## Development
 
