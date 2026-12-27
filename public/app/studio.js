@@ -73,13 +73,16 @@ pairButton.onclick=async()=>{
  if(pairButton.disabled)return
  let code=pairInput.value.replace(/\s/g,'')
  if(!/^[0-9]{8}$/.test(code)){pairStatus('Enter the eight digits shown in your Windows connector.');pairInput.focus();return}
- pairStatus('Allow local access if prompted, then confirm this site in the connector window.',true)
+ pairStatus('Allow local network access if prompted, then confirm this site in the connector window.',true)
+ const reminder=setTimeout(()=>pairStatus('Still waiting. Check for a Windows prompt. If nothing opens, use Chrome or Edge on this PC and allow local network access for this site.',true),9000)
  try{
    const r=await request('pair',{code},'')
    if(!/^[0-9a-f]{64}$/.test(r.session))throw Error()
    rememberSession(r.session);pairInput.value='';pairStatus('Opening Studio…',true)
    post('ready')
- }catch(e){pairStatus(e.handled||e.lost?e.message:failure(e))}
+ }catch(e){
+   pairStatus(e.handled||e.lost?e.message:'Pairing failed. Open this page in Chrome or Edge on the same PC. Allow local network access, then try a fresh code from the connector.')
+ }finally{clearTimeout(reminder)}
 }
 $('#exitWeb').onclick=()=>{
  if(busy||login){toast('Cancel the current job before disconnecting.');return}
