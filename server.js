@@ -7,6 +7,7 @@ import {resolve,dirname,join} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {commerce,fromEnvironment} from './storefront/billing.mjs'
 import {connection} from './storefront/connect.mjs'
+import {webStudio} from './storefront/web-studio.mjs'
 import {membership,avatars} from './studio/catalog.mjs'
 
 const root=dirname(fileURLToPath(import.meta.url))
@@ -38,7 +39,10 @@ function createAssets(){
  const html=read('public/index.html').replace('<!--gallery-->',tiles)
  for(const route of ['/','/index.html','/oauth/authorize'])add(route,'text/html; charset=utf-8',html)
  const studio=read('public/app/index.html')
- for(const route of ['/app','/app/','/app/index.html'])add(route,'text/html; charset=utf-8',studio)
+ for(const route of ['/app','/app/','/app/index.html','/plans','/app/windows'])add(route,'text/html; charset=utf-8',studio)
+ add('/app/online.js','text/javascript; charset=utf-8',read('public/app/online.js'))
+ add('/app/gallery.js','text/javascript; charset=utf-8',read('public/app/gallery.js'))
+ add('/app/plans.css','text/css; charset=utf-8',read('public/app/plans.css'))
  add('/app/studio.css','text/css; charset=utf-8',['studio/fonts.css','storefront/flight.css','public/app/studio.css'].map(read).join('\n'))
  add('/app/studio.js','text/javascript; charset=utf-8',read('public/app/studio.js'))
  add('/app/NOTICES.txt','text/plain; charset=utf-8',read('public/app/NOTICES.txt'))
@@ -56,6 +60,7 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data'),con
  const db=new DatabaseSync(join(dataDir,'studio.sqlite'))
  db.exec(read('studio/schema.sql'))
  const assets=createAssets()
+ const web=webStudio(db,dataDir,config.web)
  const billing=commerce(db,config)
  const link=connection(db,config,billing,limited)
  const limits=new Map()
@@ -113,6 +118,17 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data'),con
  }
  async function route(req,res,url,origin){
   const path=url.pathname,post=req.method==='POST',get=req.method==='GET'
+  if(post&&path==='/api/web'){
+   if(req.headers.origin!==origin||req.headers['x-studio']!=='A3CFCN'||req.headers['content-type']!=='application/json')return reject('Reload and try again.',403)
+   const who=session(req),op=url.searchParams.get('op')
+   if(!who&&op!=='status')return reject('Please sign in.',401)
+   if(limited('web:'+(who?.userId||req.socket.remoteAddress),who?300:150))return reject('Try again shortly.',429)
+   if(['code','activate','generate'].includes(op)&&limited(op+':'+who.userId,10))return reject('Try again shortly.',429)
+   let body
+   try{body=await readJson(req,op==='generate'?4900000:3000)}catch{return reject('Check the request size.')}
+   if(!body||typeof body!=='object')return reject('Invalid request.')
+   return web(who,op,body)
+  }
   if(get&&path.startsWith('/.well-known/'))return link.metadata(path)
   if(post&&path==='/stripe/webhook'){
    const raw=await bytes(req,1024*1024)
@@ -183,10 +199,11 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data'),con
    if(url.origin!==origin)return res.writeHead(400).end()
    const asset=assets.get(url.pathname)
    if(asset&&['GET','HEAD'].includes(req.method)){
-    if(url.pathname==='/app'||url.pathname.startsWith('/app/')){
+    if(url.pathname==='/plans'||url.pathname==='/app'||url.pathname.startsWith('/app/')){
      res.setHeader('X-Frame-Options','DENY')
      res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=()')
      res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src http://127.0.0.1:49352; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'")
+     if(url.pathname!=='/app/windows')res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'")
     }
     if(asset.type==='application/zip')res.setHeader('Content-Disposition','attachment; filename="A3CFCN-Connector.zip"')
     res.writeHead(200,{'Content-Type':asset.type,'Content-Length':Buffer.byteLength(asset.contents),'Cache-Control':asset.type.startsWith('text/')||asset.type==='application/zip'?'no-cache':'public, max-age=3600'})

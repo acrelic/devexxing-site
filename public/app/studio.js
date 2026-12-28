@@ -18,6 +18,7 @@ const icons={
 }
 function draw(){for(const el of $$('[data-i]')){el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="'+icons[el.dataset.i]+'"/></svg>');delete el.dataset.i}}
 const host='http://127.0.0.1:49352/'
+const online=location.pathname!=='/app/windows'
 let session=''
 try{session=sessionStorage.getItem('a3.tab')||''}catch{}
 const pairInput=$('#pairCode'),pairButton=$('#pairNow')
@@ -56,6 +57,7 @@ function failure(err){
  return 'Couldn’t reach the connector. Open it on this PC and allow local network access in your browser.'
 }
 async function request(path,data,ticket=session){
+ if(online)return webMedia(data)
  const headers={'Content-Type':'application/json'}
  if(ticket)headers['X-Studio-Session']=ticket
  const resp=await fetch(host+path,{method:'POST',headers,body:JSON.stringify(data),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(125000)})
@@ -96,6 +98,7 @@ function schedule(){
  nextPoll=setTimeout(()=>post('poll'),waitingForPC||busy||login?500:25000)
 }
 function post(action,extras={}){
+ if(online){webAction(action,extras).catch(e=>emit('error',e.message));return}
  if(action==='install'){window.open('https://developers.openai.com/codex/cli/','_blank','noopener,noreferrer');return}
  if(action==='save'){downloadPNG(extras);return}
  if(!session){startPairing();return}
@@ -144,7 +147,7 @@ function picture(kind,id,el){
  const stamp=liveEpoch,key=kind+id
  el.dataset.media=key
  pending.push(async()=>{
-  if(stamp!==liveEpoch||!el.isConnected||el.dataset.media!==key||!session)return
+   if(stamp!==liveEpoch||!el.isConnected||el.dataset.media!==key||(!online&&!session))return
   try{
     const blob=await request('media',{kind,id:String(id)})
     if(stamp!==liveEpoch||!el.isConnected||el.dataset.media!==key)return
@@ -172,6 +175,7 @@ async function downloadPNG({id,mode}){
  }catch(e){if(e.lost)startPairing(e.message);else toast(e.handled?e.message:'Couldn’t export the image. Check the connector.')}
 }
 function beginStudio(){
+ if(online){startWeb();return}
  if(session){
   view('pair');pairStatus('Reconnecting to this PC…',true);post('ready')
  }else startPairing()
@@ -245,6 +249,7 @@ function runCheck(a){
  checking=true;renderSetup();post(a)
 }
 function showConnect(){
+ if(online){accountPanel();return}
  if(screen!=='setup')backTo=screen==='failed'?'creator':screen
  setupBar(true);view('setup');$('#privacy').open=false
  renderSetup()
@@ -323,6 +328,7 @@ function fillPlan(p){
  $('#planInfo').textContent=p.remaining===0?'All thumbnails on this key have been used. You can still browse your gallery, import files and export images.':'Each new image, edit, regeneration or angle uses one credit when it reaches your gallery. Imports and exports are free.'
 }
 function showPlan(){
+ if(online){accountPanel();return}
  if(!state.active||!state.plan||state.plan.expired)return
  dialog('<h2>Your plan</h2><section class="planBox"><div class="heading"><b id="planName"></b><strong id="planLeft"></strong></div><progress id="planBar" aria-label="Thumbnails used"></progress><small id="planDate"></small></section><p id="planInfo"></p><label>Device ID · Copy full code</label><div class="codebox"><code id="who"></code><button class="light" data-a="device">Copy</button></div><label for="renew">Switch or renew your plan</label><textarea id="renew" maxlength="512" rows="2" placeholder="Paste an A3R plan key"></textarea><p class="planHelp">Keep your previous key. You can switch back to use its remaining balance before it expires.</p><button data-a="renew" class="main">Apply key</button><button class="text center remove" data-a="renewal">Remove activation</button>')
  $('#who').textContent=state.device
@@ -382,7 +388,7 @@ function result(o){
 }
 function gallery(list){
  const tiles=$('#tiles');tiles.replaceChildren()
- $('#number').textContent=list.length?(list.length===1?'1 image':list.length+' images')+' on this PC':'Your finished artwork will appear here.'
+ $('#number').textContent=list.length?(list.length===1?'1 image':list.length+' images')+(online?' in this browser':' on this PC'):'Your finished artwork will appear here.'
  if(!list.length)tiles.innerHTML='<button data-a="create" class="main" data-i="plus">Create artwork</button>'
  for(const x of list){
   const b=document.createElement('button'),img=new Image(),line=document.createElement('strong'),meta=document.createElement('small')
@@ -440,7 +446,15 @@ function action(b){
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-a]');if(b)action(b)})
 $('#modal').addEventListener('cancel',()=>{if(login)post('cancel')})
 $('#key').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();action($('[data-a="activate"]'))}}
-$('#key').oninput=()=>$('#keyError').textContent='';$('#idea').oninput=update;$('#idea').onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter')generate(0)}
+$('#key').oninput=()=>$('#keyError').textContent='';$('#idea').oninput=update
+$('#idea').onkeydown=e=>{
+ if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!e.isComposing&&!e.repeat){
+  e.preventDefault()
+  generate(0)
+ }
+}
+$('#build').setAttribute('aria-keyshortcuts','Meta+Enter Control+Enter')
+$('#build').title=/Mac/.test(navigator.platform)?'⌘ Return':'Ctrl + Enter'
 for(const [list,id,field] of [[looks,'styles','style'],[formats,'ratios','ratio']])list.forEach((v,i)=>{
  const b=document.createElement('button');b.dataset.a='select';b.dataset.value=v;b.dataset.field=field
  b.innerHTML=(field==='style'?'<span class="styleart"></span>':'<i></i>')+(v==='Original'?'Original V1':v)

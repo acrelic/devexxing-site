@@ -92,13 +92,17 @@ test('Studio serves the Windows connector separately from membership and plugin 
  const f=await fixture(t,false)
  const home=await f.send('/')
  assert.doesNotMatch(home.headers.get('content-security-policy'),/49352/)
- for(const path of ['/app','/app/','/app/index.html']){
+ for(const path of ['/app','/app/','/app/index.html','/plans','/app/windows']){
   const res=await f.send(path)
   assert.equal(res.status,200)
-  assert.match(res.headers.get('content-security-policy'),/connect-src http:\/\/127\.0\.0\.1:49352;/)
+  const csp=res.headers.get('content-security-policy')
+  if(path==='/app/windows')assert.match(csp,/connect-src http:\/\/127\.0\.0\.1:49352;/)
+  else{assert.match(csp,/connect-src 'self';/);assert.doesNotMatch(csp,/49352/)}
   assert.equal(res.headers.get('x-frame-options'),'DENY')
   const html=await res.text()
   assert.match(html,/id="pairCode"/)
+  assert.match(html,/id="offers"/)
+  assert.match(html,/id="webKey"/)
   assert.match(html,/href="\/app\/A3CFCN-Connector.zip"/)
   assert.match(html,/href="\/app\/studio.css"/)
   assert.match(html,/src="\/app\/studio.js"/)
@@ -122,13 +126,34 @@ test('Studio serves the Windows connector separately from membership and plugin 
   assert.equal((await f.send('/app/'+name)).status,404)
  }
 })
+test('Web keys are separate from subscriptions and the server protects private resources',async t=>{
+ const f=await fixture(t,false)
+ const api=(op,obj={},headers={})=>f.post('/api/web?op='+op,obj,{'x-studio':'A3CFCN',...headers})
+ const state=await (await api('status')).json()
+ assert.equal(state.offers.length,5)
+ assert.equal(state.available,false)
+ assert.equal((await api('code')).status,401)
+ await f.login()
+ assert.equal((await api('code',{}, {origin:'https://example.org'})).status,403)
+ assert.equal((await api('status',{}, {'x-studio':''})).status,403)
+ const profile=await (await api('code')).json()
+ assert.equal(profile.user,'artist')
+ assert.equal(profile.device.length,369)
+ assert.equal(profile.plan,null)
+ assert.equal((await api('activate',{key:'invalid',paid:true})).status,400)
+ assert.equal((await api('generate',{paid:true,plan:'Pro'})).status,403)
+ assert.equal(f.state.creates,0)
+ for(const p of ['/.env.local','/data/private/collection.bin','/app/collection.bin','/storefront/web-license.mjs','/app/issuer.vault']){
+  assert.equal((await f.send(p)).status,404)
+ }
+})
 test('Public gallery is the selected set in order. Closed sales never grant access.',async t=>{
  const f=await fixture(t,false)
  const html=await (await f.send('/')).text()
  const paths=[...html.matchAll(/src="(\/work\/art-(\d+)\.webp)"/g)]
  assert.deepEqual(paths.map(x=>+x[2]),[2,3,4,16,17,27,28,32,39,41,42,43,44,48,49,50,51,52])
  assert.match(html,/href="\/app">Open Studio/)
- assert.match(html,/data-action="access">Membership/)
+ assert.match(html,/href="\/plans">Plans/)
  assert.match(await (await f.send('/showcase.js')).text(),/\u20ac10 <small>\/ month/)
  for(const [,path] of paths){
   const r=await f.send(path)

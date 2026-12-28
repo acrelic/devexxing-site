@@ -2,6 +2,9 @@
 .env*
 A3CFCN-Presets.json
 data
+*.bin
+*.vault
+*.pem
 node_modules
 checks
 *.sqlite*

@@ -1,0 +1,71 @@
+body[data-screen=plans] .hero{display:none}
+body[data-screen=plans] main{display:flex;padding-inline:4vw;justify-content:center;min-height:0}
+body[data-screen=plans] .card{max-width:970px;background:#fff;margin:0 auto;border-radius:26px;box-shadow:0 24px 80px #08448257}
+#plans{padding:clamp(20px,3.8vh,38px) clamp(20px,3.8vw,48px) 20px}
+.priceTop,.cycle,.underPlans{display:flex;align-items:center;justify-content:center;gap:12px}
+.priceTop h2,#plans h2{margin:0;color:#12243e;font-size:clamp(25px,3.3vw,34px);line-height:1.15}
+.emblem,.badgeArt{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(140deg,#3b99ff,#2852e3);color:white}
+.emblem svg,.badgeArt svg{height:24px;width:24px}
+.cycle{margin:19px auto 28px;position:relative;width:fit-content}
+.cycle button{color:#60708a;padding:0;line-height:1.4;font-weight:700}
+.cycle [aria-pressed=true]{color:#10233b}
+.cycle small{position:absolute;left:calc(100% + 9px);background:#e5f1ff;color:#185bbc;border-radius:12px;padding:4px 8px;white-space:nowrap;font-size:10px;font-weight:750}
+#billingPeriod{width:53px;height:30px;background:#d6e0ed;padding:3px;border-radius:24px;display:block;box-shadow:inset 0 1px 3px #16285414;transition:background .22s}
+#billingPeriod i{display:block;background:white;width:24px;height:24px;border-radius:50%;box-shadow:0 2px 6px #2037622f;transition:transform .32s cubic-bezier(.2,.82,.16,1.26)}
+#billingPeriod[aria-checked=true]{background:#2679fa}
+#billingPeriod[aria-checked=true] i{transform:translateX(23px)}
+#offers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.offer{display:flex;flex-direction:column;position:relative;min-width:0;border:1px solid #dfe8f3;border-radius:20px;padding:20px 21px;color:#11233b;box-shadow:0 5px 15px #082a5310;transition:transform .3s ease}
+.offer.blue,.offer.green{color:white;border-color:transparent;background:linear-gradient(136deg,#3d90fc,#2159ef 54%,#5044e8);box-shadow:0 9px 22px #164ad32b}
+.offer.blue{margin-block:-8px;padding-block:28px}
+.offer.green{background:linear-gradient(133deg,#0db891,#00a6be 105%);box-shadow:0 9px 22px #006a7726}
+.offer .badgeArt{color:#405470;background:#eef4fa}
+.offer:not(.white) .badgeArt{color:white;background:#ffffff34}
+#offers h3{margin:11px 0 2px;letter-spacing:-.4px;font:800 21px Nunito,Inter,sans-serif}
+.offer .for,.offer .paidAt,.offer .splitPrice,.offer li{font-size:12px;line-height:1.48}
+.offer .for{font-size:13px}
+.offer.white .for,.offer.white .paidAt,.offer.white .splitPrice,.offer.white li{color:#556783}
+.offer .rate{display:flex;align-items:baseline;gap:3px;margin:13px 0 3px;white-space:nowrap;font-size:12px}
+.offer .amount{font:900 clamp(25px,2.4vw,32px)/1.1 Nunito,Inter,sans-serif;letter-spacing:-.8px}
+.offer .credits{font-size:14px;margin-top:12px;line-height:1.45}
+.offer.white .credits{color:#1264cf}
+.offer .splitPrice{font-size:11.5px;margin-top:3px}
+.offer ul{padding:0;margin:13px 0 19px;list-style:none;border-top:1px solid #ffffff4d;padding-top:12px}
+.offer.white ul{border-color:#e0e8f4}
+.offer li{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}
+.offer li:before{content:'✓';font-weight:800}
+.offer.white li:before{color:#1977f2}
+.offer button{width:100%;margin-top:auto;color:#122a4e;background:white;border-radius:11px;height:42px;font-weight:750;font-size:13px;transition:transform .24s}
+.offer.white button{background:#edf5ff;color:#185dc4}
+.offer button:hover{transform:translateY(-2px);box-shadow:0 4px 10px #123c7728}
+.ribbon{position:absolute;left:50%;transform:translateX(-50%);top:-1px;background:white;color:#1c65d7;padding:3px 15px 6px;white-space:nowrap;border-radius:0 0 13px 13px;font-weight:800;font-size:10px;letter-spacing:.5px}
+.underPlans{margin-top:24px;font-size:12px;line-height:1.5;color:#516681;flex-wrap:wrap;gap:5px 12px;text-align:center}
+.underPlans .text{font-size:12px;font-weight:750}
+#plans .terms{font-size:11px;text-align:center;color:#5a6c85;margin:6px auto 0}
+#join h2,#redeem h2{margin:16px 0 9px}
+#authError,#redeemError{font-size:13px;color:#ad2c38}
+#join p:empty,#redeem p:empty{display:none}
+.transfer{background:#e7f2ff;border-radius:17px;padding:16px;margin-top:16px}
+#redeem .transfer p{margin:6px 0 10px;font-size:13px}
+#redeem .codebox{margin:0;padding:5px 8px;flex-wrap:wrap;gap:5px}
+#redeem code{font-size:12px;overflow-wrap:anywhere}
+#manualCopy{font-size:12px;margin-top:10px}
+#join .text.center,#redeem .text.center{display:flex;margin:14px auto 0}
+#plans button:focus-visible{outline-offset:2px}
+#availability{max-width:630px}
+#oldWin{color:inherit;text-decoration:none;padding:9px 2px;font-weight:700}
+@media(min-width:821px) and (max-height:750px){
+ #plans{padding:17px 30px 14px}.priceTop h2,#plans h2{font-size:27px}.cycle{margin:11px auto 21px}.offer{padding:14px 18px}.offer.blue{padding-block:22px}
+ #offers h3{margin-top:7px}.offer .rate{margin-top:7px}.offer .credits{margin-top:8px}.offer ul{margin:8px 0 12px;padding-top:7px}.underPlans{margin-top:19px}.badgeArt,.emblem{height:34px;width:34px}
+}
+@media(max-width:940px){.offer{padding-inline:14px}#plans{padding-inline:20px}#offers{gap:12px}}
+@media(max-width:820px){
+ body[data-screen=plans] main{flex:auto;justify-content:flex-start}body[data-screen=plans] .card{max-width:540px}
+ #offers{grid-template-columns:1fr;gap:15px}.offer,.offer.blue{margin:0;padding:20px}
+ #plans{padding:23px 15px}.cycle small{position:static}.cycle{margin:17px auto 20px;gap:8px}
+ .cycle button{font-size:13px}.offer .rate{margin-top:8px}.offer ul{margin:9px 0 15px}
+ body[data-screen=plans] .brand{display:flex}#plans .terms{line-height:1.5}
+}
+@media(max-width:385px){.cycle small{display:none}.emblem{display:none}}
+@media(prefers-reduced-motion:no-preference){.offer:hover{transform:translateY(-3px)}}
+

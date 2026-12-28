@@ -249,3 +249,17 @@ footer>div{display:flex;align-items:center;gap:9px}
 
 
 a.brand{color:inherit;text-decoration:none}
+body{-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+.card,dialog{overscroll-behavior:contain;scroll-padding-block:20px}
+nav,.glass{-webkit-backdrop-filter:blur(14px)}
+button,input,textarea{-webkit-appearance:none;appearance:none}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #1666d4;outline-offset:3px}
+.codebox code{-webkit-user-select:text;user-select:text}
+@supports not (height:100dvh){body{height:100vh}}
+@media(pointer:coarse){input,textarea,select{font-size:16px}}
+@media(max-height:780px) and (min-width:960px){
+ header{height:60px}footer{height:34px}
+ #creator{padding-block:20px}
+ #creator .main{margin-top:14px}
+ #creator label{margin-block:10px 6px}
+}

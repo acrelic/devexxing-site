@@ -2,9 +2,19 @@
 
 The Roblox art portfolio at `/` links to A3CFCN Studio at `/app`. The ordered gallery is in `storefront/portfolio.json`. Portfolio sign-in and the membership screen for the ChatGPT plugin work with sales closed. The server never grants access from the checkout return URL or a legacy preview plan.
 
-## Studio on Windows
+## Browser Studio
 
-Open https://devexxing.xyz/app in Chrome or Edge on Windows 10 or 11 x64. Download and extract the unsigned connector preview. Run it on the same PC and enter its eight-digit code on the site. Check the origin on the Windows prompt before approving. Activate with a device-specific A3R key and sign in to the local Codex CLI with your own eligible account. Keep the connector open while using Studio.
+`/app` and `/plans` use the same Studio login. The customer sends the full account code to the owner, who checks the payment separately and issues a signed, account-specific key. Only the owner can approve free access. Web plans have no automatic renewal or payment processor. The Free plan includes three credits in its first month, then one per month. Pro allows 100 per month for $15.99 monthly or $155.88 yearly. Enterprise allows 500 per month for $74.99 monthly or $779.88 yearly. The term starts at issuance. Unused credits expire at each monthly anniversary in UTC.
+
+Run one server with persistent storage for accounts, activation data and credit history. The gallery lives in the user's browser. A generated image stays available in server memory briefly while the app retrieves it. Users should export important work.
+
+The public deployment starts in preview mode. Before accepting payment, provision the private collection at `DATA_DIR/private/collection.bin`, configure the host secret `OPENAI_API_KEY` and set `A3CFCN_WEB_LIMIT_USD` to an approved monthly spending allowance. Keep the owner app, artwork, licenses, database and secrets out of the repository. Confirm persistent storage, model access, billing and a complete generation on a private deployment before launch. Leave the spending allowance unset or zero to disable generation.
+
+The app reserves $0.06 per request against both the key's credit window and the server's UTC calendar month. It estimates final usage from reported tokens. Failed requests restore the credit and retain the cost reserve. This estimate cannot enforce a provider billing cap or guarantee a margin. Review provider usage and actual costs, including free trials. The separate legacy plugin billing configuration below has no effect on web plans.
+
+## Legacy Studio on Windows
+
+Open https://devexxing.xyz/app/windows in Chrome or Edge on Windows 10 or 11 x64. Download and extract the unsigned connector preview. Run it on the same PC and enter its eight-digit code on the site. Check the origin on the Windows prompt before approving. Activate with a device-specific A3R key and sign in to the local Codex CLI with your own eligible account. Keep the connector open while using Studio.
 
 Studio uses local plan keys independently of plugin billing. The browser sends jobs directly to the Windows connector on 127.0.0.1 port 49352. Prompts and reference images are processed through the customer's Codex account. The gallery stays on that PC. The production connector accepts only the HTTPS origins devexxing.xyz and www.devexxing.xyz. Local development serves the UI without production pairing.
 

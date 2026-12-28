@@ -1,15 +1,41 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A3CFCN Studio · Roblox thumbnails</title>
-<meta name="description" content="Create Roblox thumbnails with A3CFCN Studio. Pair your Windows PC, choose a look and open your local gallery.">
+<meta name="description" content="A3CFCN Studio for Roblox thumbnails. Compare monthly and yearly plans, sign in and activate your web key on Mac or Windows.">
 <meta name="theme-color" content="#1078da">
-<link rel="icon" href="/avatar.png"><link rel="stylesheet" href="/app/studio.css"></head>
-<body data-screen="pair"><div class="land"></div><div class="glints"></div>
+<link rel="icon" href="/avatar.png"><link rel="stylesheet" href="/app/studio.css"><link rel="stylesheet" href="/app/plans.css"></head>
+<body data-screen="loading"><div class="land"></div><div class="glints"></div>
 <header><a class="brand" href="/" aria-label="A3CFCN portfolio"><svg viewBox="0 0 63 54" fill="currentColor"><path d="M30 28C20 11 2 3 2 10S4 34 19 34C9 42 13 52 20 51C25 51 30 43 31 35C34 44 38 51 43 50C51 49 53 40 44 34C57 32 62 12 60 8C56 2 40 15 33 28Z"/><path d="M31 0q1 10 10 11q-9 1-10 11q-1-10-10-11Q30 10 31 0"/></svg>A3CFCN</a>
 <nav id="tabs" hidden><button data-a="create" class="selected" data-i="brush">Create</button><button data-a="library" data-i="grid">Gallery</button></nav>
 <div class="rightNav" id="tools" hidden><button data-a="connection" data-i="link" class="glass"><span id="connected">Checking Codex</span></button><button data-a="settings" data-i="gear" class="round glass" title="License &amp; settings" aria-label="License and settings"></button></div>
 <span id="label">THUMBNAIL STUDIO</span></header>
 <main>
 <section class="hero"><div id="title"><img class="cloud" src="/media/wordmark.webp" alt="A3CFCN"><i class="gleam g1"></i><i class="gleam g2"></i><i class="gleam g3"></i><div class="flight left"></div><div class="flight right"></div></div><h1>Turn Your Vision Into Art.</h1></section>
-<div class="card"><section class="view" id="pair">
+<div class="card">
+<section class="view" id="loading"><h2>Opening Studio…</h2><p id="loadHelp" role="status"></p></section>
+<section class="view" id="plans" hidden>
+ <div class="priceTop"><div class="emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m3 6 5 5 4-7 4 7 5-5-2 12H5zM6 21h12"/></svg></div><h2>Choose your plan</h2></div>
+ <div class="cycle"><button id="monthly" aria-pressed="true">Monthly</button><button type="button" id="billingPeriod" role="switch" aria-label="Pay yearly" aria-checked="false"><i></i></button><button id="yearly" aria-pressed="false">Yearly</button><small>Save up to 19%</small></div>
+ <div id="offers"></div>
+ <div class="underPlans"><span id="availability" role="status"></span><button class="text" id="already">I have a key</button></div>
+ <p class="terms">USD · One payment per term · No automatic renewal · Monthly credits don’t roll over</p>
+</section>
+<section class="view" id="join" hidden>
+ <button class="text" data-p="plans">‹ All plans</button><h2 id="joinTitle">Create account</h2><p id="joinHint"></p>
+ <form id="accountForm"><label for="handle">Username</label><input id="handle" required pattern="[a-zA-Z0-9_]{3,24}" maxlength="24" autocomplete="username" placeholder="3–24 letters, numbers or underscores">
+ <label for="pass">Password</label><input type="password" id="pass" autocomplete="new-password" minlength="12" maxlength="128" placeholder="At least 12 characters" required>
+ <button type="submit" class="main" id="joinSubmit">Create account</button></form>
+ <p id="authError" role="alert"></p><button id="switchAccount" class="text center"></button>
+</section>
+<section class="view" id="redeem" hidden>
+ <div class="heading"><button class="text" data-p="plans">‹ All plans</button><button class="text" data-p="logout">Sign out</button></div>
+ <h2 id="redeemTitle">Activate Studio</h2><p id="receipt"></p>
+ <div class="transfer"><b id="purchaseTitle"></b><p id="purchaseHelp"></p>
+ <div class="codebox"><code id="webID"></code><button class="light" id="copyOrder">Copy request</button></div>
+ <textarea id="manualCopy" rows="4" readonly hidden></textarea></div>
+ <label for="webKey">Activation key</label><textarea id="webKey" rows="3" maxlength="512" spellcheck="false" autocomplete="off" placeholder="Paste the A3R key sent by the owner"></textarea>
+ <p id="redeemError" role="alert"></p><button id="submitKey" class="main">Activate web key</button>
+ <button id="backEditor" class="text center" hidden>Return to Studio</button>
+</section>
+<section class="view" id="pair" hidden>
  <div class="flag" data-i="link">STUDIO FOR WEB</div>
  <h2>Connect your PC</h2>
  <p class="intro">Create thumbnails here with your own Codex account. The connector keeps your key and gallery on this PC.</p>
@@ -114,4 +140,4 @@
 <footer><span id="status"><i></i>Starting studio</span><div><button id="exitWeb" hidden>Disconnect</button><span id="version"><button class="quota" id="quota" data-a="quota" hidden></button></span></div></footer>
 <dialog id="modal"><button class="close" data-i="x" data-a="close" aria-label="Close dialog"></button><div id="detail"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="/app/studio.js" defer></script></body></html>
+<script src="/app/online.js" defer></script><script src="/app/gallery.js" defer></script><script src="/app/studio.js" defer></script></body></html>

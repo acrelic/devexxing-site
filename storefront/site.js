@@ -108,7 +108,10 @@ document.addEventListener('click',e=>{
  if(a==='next'||a==='prev')return preview(frame+(a==='next'?1:-1))
  transact(async()=>{
   if(!member)await refresh()
-  if(a==='account')account()
+  if(a==='account'){
+   if(onConnect)account()
+   else location.assign(member.guest?'/app?login':'/app')
+  }
   if(a==='access')access()
   if(a==='login'||a==='register')form(a==='register')
   if(a==='logout'){await api('logout',{});await refresh();panel.close()}
