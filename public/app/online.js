@@ -17,7 +17,8 @@ function resetHeader(){
 function plans(){
  resetHeader();view('plans')
  $('#already').textContent=account.active&&account.available?'Open my studio':account.user?'Manage my key':'Sign in or activate a key'
- $('#availability').textContent=account.available?'Pay the owner directly and receive your personal key.':'Preview only. Web generation is offline. Please don’t send payment yet.'
+ $('#availability').textContent=account.offline?'Studio is offline right now. Please try again later and wait to pay.':account.available?'Pay the owner directly and receive your personal key.':'Generation is paused. Please wait to pay until it resumes.'
+ if(account.offline)$('#already').textContent='Check again'
  showOffers(annual)
 }
 function showOffers(year){
@@ -42,6 +43,7 @@ function showOffers(year){
    '<span class="splitPrice">'+(i?dollars(monthly-allocation)+' plan + '+dollars(allocation)+' generation / mo':'Then 1 credit each month')+'</span>'+
    '<ul>'+details.map(x=>'<li>'+x+'</li>').join('')+'</ul><button>'+(i?'Choose '+v.name:'Request free access')+'</button>'
   box.querySelector('button').onclick=()=>enterWeb(v)
+  box.querySelector('button').disabled=!!account.offline
   container.append(box)
  })
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)container.animate?.([{opacity:0.6,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'})
@@ -108,7 +110,7 @@ async function startWeb(){
   $('#monthly').onclick=()=>showOffers(false)
   $('#yearly').onclick=()=>showOffers(true)
   $('#billingPeriod').onclick=()=>showOffers(!annual)
-  $('#already').onclick=()=>enterWeb(null)
+  $('#already').onclick=()=>account.offline?location.reload():enterWeb(null)
   $('#switchAccount').onclick=()=>joinWeb(!signUp)
   $('#accountForm').onsubmit=async e=>{
    e.preventDefault();$('#joinSubmit').disabled=true
@@ -147,7 +149,8 @@ async function startWeb(){
   const win=document.createElement('a')
   win.href='/app/windows';win.id='oldWin';win.textContent='Windows connector'
   $('footer div').prepend(win)
-  if(location.search==='?login'&&!account.user)joinWeb(false)
+  if(account.offline)plans()
+  else if(location.search==='?login'&&!account.user)joinWeb(false)
   else if(location.pathname==='/plans')plans()
   else if(account.active&&account.available)openWeb()
   else if(account.user)redeem()

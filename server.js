@@ -8,6 +8,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {commerce,fromEnvironment} from './storefront/billing.mjs'
 import {connection} from './storefront/connect.mjs'
 import {webStudio} from './storefront/web-studio.mjs'
+import {actionPath,limitFor,createGateway} from './storefront/pc-gateway.mjs'
 import {membership,avatars} from './studio/catalog.mjs'
 
 const root=dirname(fileURLToPath(import.meta.url))
@@ -60,7 +61,8 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data'),con
  const db=new DatabaseSync(join(dataDir,'studio.sqlite'))
  db.exec(read('studio/schema.sql'))
  const assets=createAssets()
- const web=webStudio(db,dataDir,config.web)
+ const gateway=config.gateway || (process.env.A3CFCN_PC_MODE==='relay'?createGateway():null)
+ const web=gateway?null:webStudio(db,dataDir,config.web)
  const billing=commerce(db,config)
  const link=connection(db,config,billing,limited)
  const limits=new Map()
@@ -118,6 +120,22 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data'),con
  }
  async function route(req,res,url,origin){
   const path=url.pathname,post=req.method==='POST',get=req.method==='GET'
+  if(gateway){
+   if(path==='/api/pc')return gateway.pc(req,res,bytes)
+   const op=url.searchParams.get('op')
+   if(path==='/api/web'||(path==='/api/studio'&&actionPath(op)===path)){
+    if(actionPath(op)!==path||(op==='me'?!get:!post))return reject('Not found',404)
+    if(post&&(req.headers.origin!==origin||req.headers['x-studio']!=='A3CFCN'||req.headers['content-type']!=='application/json'))return reject('Reload and try again.',403)
+    const token=rawCookie(req)
+    if(limited('request:'+req.socket.remoteAddress,1200))return reject('Try again shortly.',429)
+    if(!token&&['generate','result','style','activate','code','detach'].includes(op))return reject('Please sign in.',401)
+    let body=''
+    if(post){
+     try{body=(await bytes(req,limitFor(op))).toString();JSON.parse(body)}catch{return reject('Check the request size.')}
+    }
+    return gateway.send(op,token,body)
+   }
+  }
   if(post&&path==='/api/web'){
    if(req.headers.origin!==origin||req.headers['x-studio']!=='A3CFCN'||req.headers['content-type']!=='application/json')return reject('Reload and try again.',403)
    const who=session(req),op=url.searchParams.get('op')
@@ -214,7 +232,18 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data'),con
    res.writeHead(reply.status,Object.fromEntries(reply.headers));res.end(content)
   }catch{if(!res.headersSent)res.writeHead(503,{'Content-Type':'application/json'});res.end('{"error":"Service unavailable. Try again shortly."}')}
  })
- app.on('close',()=>db.close())
+ if(!gateway)app.performStudioAction=async({op,token,body})=>{
+  const path=actionPath(op)
+  if(!path||typeof body!=='string'||Buffer.byteLength(body)>limitFor(op)||typeof token!=='string'||(token&&!/^[a-f0-9]{64}$/.test(token)))throw Error('Invalid Studio action')
+  const origin='https://devexxing.xyz'
+  const req={method:op==='me'?'GET':'POST',headers:{origin,'x-studio':'A3CFCN','content-type':'application/json',cookie:'artist='+token},
+    socket:{remoteAddress:'studio'},async *[Symbol.asyncIterator](){yield Buffer.from(body)}}
+  let cookie=''
+  const res={setHeader(k,v){if(k.toLowerCase()==='set-cookie')cookie=v}}
+  const r=await route(req,res,new URL(path+'?op='+op,origin),origin)
+  return {status:r.status,cookie,content:Buffer.from(await r.arrayBuffer())}
+ }
+ app.on('close',()=>{gateway?.close();db.close()})
  return app
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){

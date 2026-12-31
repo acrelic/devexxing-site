@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test checks/site.test.mjs checks/web.test.mjs"
+    "test": "node --test checks/site.test.mjs checks/web.test.mjs checks/pc.test.mjs"
   },
   "dependencies": {
     "stripe": "23.4.0",
