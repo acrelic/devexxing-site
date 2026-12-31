@@ -22,7 +22,7 @@ function offline(op){
 
 export function createGateway(key=createPublicKey({format:'jwk',key:JSON.parse(readFileSync(new URL('pc-public.json',import.meta.url)))})){
  const nonces=new Map(),jobs=new Map(),waiters=new Set()
- let last=0,held=0
+ let last=0,held=0,ready
  function authorized(req,body){
   try{
    const enc=req.headers['x-pc-meta'],sig=req.headers['x-pc-proof']
@@ -55,10 +55,11 @@ export function createGateway(key=createPublicKey({format:'jwk',key:JSON.parse(r
   const m=authorized(req,chunk)
   if(!m)return fail(403,'Invalid host proof.')
   if(m.action==='next'&&!chunk.length){
-   if(waiters.size>=4)return fail(429,'Too many connections.')
+   if(waiters.size>=6)return fail(429,'Too many connections.')
    last=Date.now()
+   ready=typeof m.available==='boolean'?m.available:undefined
    return new Promise(resolve=>{
-    const wake=r=>{clearTimeout(timer);waiters.delete(wake);res.off('close',abort);resolve(r)}
+    const wake=r=>{clearTimeout(timer);waiters.delete(wake);res.off('close',abort);if(!res.destroyed)last=Date.now();resolve(r)}
     const abort=()=>wake(empty())
     const timer=setTimeout(abort,12000)
     res.once('close',abort)
@@ -67,6 +68,7 @@ export function createGateway(key=createPublicKey({format:'jwk',key:JSON.parse(r
    })
   }
   if(m.action!=='reply')return fail(400,'Unknown operation.')
+  last=Date.now()
   const job=jobs.get(m.id)
   if(!job||!job.assigned)return fail(410,'Request ended.')
   if(m.offset!==job.length||!Number.isInteger(m.status)||m.status<200||m.status>599||
@@ -85,13 +87,18 @@ export function createGateway(key=createPublicKey({format:'jwk',key:JSON.parse(r
   return empty()
  }
  function send(op,token,body){
-  if(Date.now()-last>3000&&!waiters.size)return offline(op)
+  if(Date.now()-last>9000&&!waiters.size)return offline(op)
+  // The host includes the current credit gate with every signed poll. Guest
+  // visitors can see the plan page immediately even on slow home connections.
+  if(!token&&op==='status'&&ready!==undefined)
+   return Response.json({offers,available:ready,active:false,user:'',device:'',plan:null})
+  if(!token&&op==='me')return Response.json({guest:true,enabled:false})
   const size=Buffer.byteLength(body)
   if(jobs.size>=64||held+size>48000000)return fail(503,'Studio is busy. Please retry.')
   const id=randomBytes(16).toString('hex')
   return new Promise(resolve=>{
    const job={op,task:{op,token,body,id},assigned:false,chunks:[],length:0}
-   const timer=setTimeout(()=>job.done(offline(op)),op==='result'?45000:14000)
+   const timer=setTimeout(()=>job.done(offline(op)),op==='result'?55000:22000)
    job.done=r=>{clearTimeout(timer);if(jobs.delete(id)){held-=size+job.length;resolve(r)}}
    held+=size
    jobs.set(id,job)

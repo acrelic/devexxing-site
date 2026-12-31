@@ -232,6 +232,7 @@ export function createStudio(dataDir=process.env.DATA_DIR||join(root,'data'),con
    res.writeHead(reply.status,Object.fromEntries(reply.headers));res.end(content)
   }catch{if(!res.headersSent)res.writeHead(503,{'Content-Type':'application/json'});res.end('{"error":"Service unavailable. Try again shortly."}')}
  })
+ if(!gateway)app.studioAvailable=async()=>!!(await (await web(null,'status',{})).json()).available
  if(!gateway)app.performStudioAction=async({op,token,body})=>{
   const path=actionPath(op)
   if(!path||typeof body!=='string'||Buffer.byteLength(body)>limitFor(op)||typeof token!=='string'||(token&&!/^[a-f0-9]{64}$/.test(token)))throw Error('Invalid Studio action')

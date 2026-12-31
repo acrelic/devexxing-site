@@ -32,14 +32,16 @@ export function pcClient(app,key,base='https://devexxing.xyz',notify=()=>{}){
    await r.body?.cancel()
   }
  }
- async function run(){
+ let online=false
+ async function receive(){
   let retry=1000,connected=false
   while(!controller.signal.aborted){
    try{
     if(pending.size>=10)await Promise.race(pending)
     if(controller.signal.aborted)break
-    const r=await post({action:'next'})
-    if(!connected)notify('Connected to Studio.')
+    const r=await post({action:'next',available:await app.studioAvailable()})
+    if(!online)notify('Connected to Studio.')
+    online=true
     connected=true
     retry=1000
     if(r.status===204)continue
@@ -49,12 +51,20 @@ export function pcClient(app,key,base='https://devexxing.xyz',notify=()=>{}){
     pending.add(active)
    }catch(e){
     if(controller.signal.aborted)break
-    if(retry===1000)notify('Reconnecting to Studio'+(/^HTTP \d{3}$/.test(e.message)?' ('+e.message+')':'')+'.')
+    if(connected||retry===1000)notify('Reconnecting to Studio'+(/^HTTP \d{3}$/.test(e.message)?' ('+e.message+')':'')+'.')
+    online=false
     connected=false
     await delay(retry,undefined,{signal:controller.signal}).catch(()=>{})
     retry=Math.min(15000,retry*2)
    }
   }
+ }
+ async function run(){
+  // Stagger receive slots so renewing a long poll does not leave a gap.
+  await Promise.all([0,3000,6000].map(async ms=>{
+   if(ms)await delay(ms,undefined,{signal:controller.signal}).catch(()=>{})
+   if(!controller.signal.aborted)await receive()
+  }))
   await Promise.allSettled([...pending])
  }
  return {run,stop:()=>controller.abort()}
